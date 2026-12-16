@@ -1,25 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>ProspectIQ share image</title>
+<!--
+  The picture chat apps show beside a pasted ProspectIQ link: client/public/og-image.png, 1200 x 630.
+  Slack and WhatsApp crop it to roughly its middle square, so the mark, the name and the line all sit in
+  the centre 540 px; the tags at the sides are decoration and may be cut off.
+  To remake it: open this page at 1200 x 630 in a browser and save a screenshot, then raise the "v" number
+  on the image address in server/src/share.ts so chat apps fetch the new one.
+-->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box} html,body{margin:0}
-body{width:1200px;height:630px;overflow:hidden;position:relative;background:#f3f1fb;font-family:Manrope,sans-serif;color:#16142b;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body{width:1200px;height:630px;overflow:hidden;position:relative;background:#f3f1fb;font-family:Manrope,sans-serif;color:#16142b}
 body::before{content:"";position:absolute;inset:0;background:
- radial-gradient(520px 380px at 8% 4%, rgba(106,90,224,.22), transparent 70%),
- radial-gradient(520px 400px at 96% 10%, rgba(68,201,163,.20), transparent 70%),
- radial-gradient(620px 360px at 55% 108%, rgba(244,165,200,.20), transparent 70%)}
-.lock{position:relative;display:flex;align-items:center;gap:36px}
-.lock svg{width:172px;height:172px;flex:none}
-.name{font-family:Inter,sans-serif;font-weight:700;font-size:128px;line-height:1;letter-spacing:-0.025em}
-.by{font-family:Inter,sans-serif;font-weight:600;font-size:31px;line-height:1;letter-spacing:.23em;margin:20px 0 0 6px;color:#3d3a57}
-.line{position:relative;margin:54px 0 0;font-size:38px;font-weight:600;letter-spacing:-0.01em;color:#3d3a57}
-.chips{position:relative;display:flex;gap:14px;margin-top:38px}
-.chips span{padding:12px 24px;border-radius:999px;background:#fff;color:#5847d1;font-size:23px;font-weight:700;box-shadow:0 6px 18px rgba(31,24,76,.07)}
+ radial-gradient(520px 380px at 6% 2%, rgba(106,90,224,.24), transparent 70%),
+ radial-gradient(520px 400px at 97% 8%, rgba(68,201,163,.22), transparent 70%),
+ radial-gradient(700px 360px at 50% 112%, rgba(244,165,200,.22), transparent 70%)}
+.mid{position:absolute;left:330px;top:0;width:540px;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mid svg{width:136px;height:136px;flex:none}
+.name{margin-top:24px;font-family:Inter,sans-serif;font-weight:700;font-size:96px;line-height:1;letter-spacing:-0.025em}
+.by{margin-top:16px;font-family:Inter,sans-serif;font-weight:600;font-size:23px;line-height:1;letter-spacing:.23em;text-indent:.23em;color:#3d3a57}
+.line{margin:34px 0 0;font-size:31px;line-height:1.32;font-weight:600;letter-spacing:-0.01em;color:#3d3a57}
+.tag{position:absolute;padding:11px 22px;border-radius:999px;background:#fff;color:#5847d1;font-size:22px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(31,24,76,.07)}
 </style></head><body>
-<div class="lock">
+<span class="tag" style="left:150px;top:128px">Scout</span>
+<span class="tag" style="left:62px;top:292px">People</span>
+<span class="tag" style="left:96px;top:456px">Companies</span>
+<span class="tag" style="right:58px;top:128px">Company lookup</span>
+<span class="tag" style="right:44px;top:292px">Local businesses</span>
+<span class="tag" style="right:82px;top:456px">Daily finders</span>
+<div class="mid">
 <svg viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="46" cy="46" r="31" fill="#000"/><circle cx="45.5" cy="37.3" r="9.4" fill="#fff"/><path d="M25.79 63.22 A22 22 0 0 1 65.21 63.22 A26.5 26.5 0 0 1 25.79 63.22 Z" fill="#fff"/><path d="M75 41.6 L110 39.4 L110 52.6 L75 50.4 Z" transform="rotate(45 46 46)" fill="#000"/></mask></defs><circle cx="50" cy="50" r="47" fill="#6A5AE0" mask="url(#m)"/></svg>
-<div><div class="name">ProspectIQ</div><div class="by">BY LAUNCHPAD</div></div>
+<div class="name">ProspectIQ</div>
+<div class="by">BY LAUNCHPAD</div>
+<p class="line">Find the buyers and companies<br>you want, in plain words.</p>
 </div>
-<p class="line">Find the buyers and companies you want, in plain words.</p>
-<div class="chips"><span>Scout</span><span>Company lookup</span><span>Local businesses</span><span>Daily finders</span></div>
 </body></html>

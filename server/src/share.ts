@@ -10,8 +10,12 @@ import { config } from './config.js';
 
 export const SHARE_NAME = 'ProspectIQ by Launchpad';
 export const SHARE_DESCRIPTION = 'Describe the buyers and companies you want in plain words. ProspectIQ finds them and adds them to Launchpad.';
-/** client/public/og-image.png, 1200 x 630. */
-export const SHARE_IMAGE = { file: 'og-image.png', width: 1200, height: 630, alt: 'ProspectIQ by Launchpad: find the buyers and companies you want, in plain words' };
+/**
+ * client/public/og-image.png, 1200 x 630 (source: brand/share-image.html). Chat apps crop it to about its middle
+ * square, so everything that matters sits in the centre. `v` is part of the address: raise it when the picture
+ * changes, or the apps keep showing the copy they already fetched.
+ */
+export const SHARE_IMAGE = { file: 'og-image.png', v: 2, width: 1200, height: 630, alt: 'ProspectIQ by Launchpad: find the buyers and companies you want, in plain words' };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -20,7 +24,7 @@ export function shareTags(o: { title?: string; description?: string; path?: stri
   const title = esc(o.title || SHARE_NAME);
   const description = esc(o.description || SHARE_DESCRIPTION);
   const url = esc(`${publicUrl}${o.path || '/'}`);
-  const image = esc(`${publicUrl}/${SHARE_IMAGE.file}`);
+  const image = esc(`${publicUrl}/${SHARE_IMAGE.file}?v=${SHARE_IMAGE.v}`);
   return [
     `<meta name="description" content="${description}">`,
     '<meta property="og:type" content="website">',

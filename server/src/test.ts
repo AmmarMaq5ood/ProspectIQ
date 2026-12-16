@@ -410,10 +410,10 @@ ok('activity filters', readActivity('test', { kind: 'push' }).total === 3 && rea
 /* ---- link previews: what a chat app reads when a ProspectIQ link is pasted ---- */
 {
   const tags = shareTags({}, 'https://example.com/prospectiq');
-  ok('share: absolute image and page addresses', tags.includes('<meta property="og:image" content="https://example.com/prospectiq/og-image.png">') && tags.includes('<meta property="og:url" content="https://example.com/prospectiq/">') && tags.includes('<meta name="twitter:card" content="summary_large_image">') && tags.includes(`<meta property="og:title" content="${SHARE_NAME}">`));
+  ok('share: absolute image and page addresses', /<meta property="og:image" content="https:\/\/example\.com\/prospectiq\/og-image\.png\?v=\d+">/.test(tags) && tags.includes('<meta property="og:url" content="https://example.com/prospectiq/">') && tags.includes('<meta name="twitter:card" content="summary_large_image">') && tags.includes(`<meta property="og:title" content="${SHARE_NAME}">`));
   const doc = shareTags({ title: 'Client guide · ProspectIQ', description: 'Every "tab" <step> & more', path: '/docs/client-guide' }, 'https://example.com/prospectiq');
   ok('share: a docs page has its own title, line and address, safely written', doc.includes('og:title" content="Client guide · ProspectIQ"') && doc.includes('content="Every &quot;tab&quot; &lt;step&gt; &amp; more"') && doc.includes('og:url" content="https://example.com/prospectiq/docs/client-guide"'));
-  ok('share: the shell gets the tags at its marker, or before the head closes', withShareTags('<head><!--piq:share--></head>', 'https://x.test').includes('og:image" content="https://x.test/og-image.png"') && !withShareTags('<head><!--piq:share--></head>', 'https://x.test').includes('piq:share') && /og:title[\s\S]*<\/head>/.test(withShareTags('<head><title>a</title></head>', 'https://x.test')));
+  ok('share: the shell gets the tags at its marker, or before the head closes', withShareTags('<head><!--piq:share--></head>', 'https://x.test').includes('og:image" content="https://x.test/og-image.png?v=') && !withShareTags('<head><!--piq:share--></head>', 'https://x.test').includes('piq:share') && /og:title[\s\S]*<\/head>/.test(withShareTags('<head><title>a</title></head>', 'https://x.test')));
   ok('share: the docs pages carry the tags', renderDoc('client-guide')!.html.includes('og:image') && renderDoc('client-guide')!.html.includes('/docs/client-guide"') && renderDoc('client-guide')!.html.includes('<meta name="description" content="ProspectIQ client guide: '));
 }
 
