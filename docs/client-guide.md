@@ -141,6 +141,12 @@ Nothing set on the tab means nothing changes: searches and finders work exactly 
 - The ring in the header shows credits left and the reset date. Credits reset on the 1st of each month.
 - When credits run out, pushes and finders stop until the reset. The message shows who to email for a bigger plan.
 
+### On a free trial
+
+- The header shows **Free trial** with the days left, and the ring counts the trial's credits instead of a monthly allowance. Searching is free during a trial as well.
+- If the trial's credits run out before its last day, pushes and finders stop and the message shows who to email to choose a plan.
+- When the trial ends, ProspectIQ shows a "Your free trial has ended" page with the address to write to. The leads already added stay in Launchpad, and your finders and targeting are kept for when you carry on.
+
 ## Activity and Usage
 
 - **Activity** lists every push, finder run, search and credit change, newest first, with filters by kind.

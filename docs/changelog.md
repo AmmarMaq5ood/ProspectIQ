@@ -2,6 +2,11 @@
 
 *Changes to ProspectIQ, newest first. One entry per shipped feature.*
 
+## 16 December 2026
+
+- **Free trials**: an account can be put on a free trial with its own credits for a set number of days. The length, the credits, how many daily finders may run and what happens at the end are set per account on the new **Free trial** section of the client page, starting from the defaults on Settings ({{trial_days}} days and {{trial_credits}} credits as they stand now). During a trial the header shows the days left and the ring counts the trial's credits; the monthly allowance waits. When a trial ends, the account is either locked until it is moved to a plan (the client sees a trial-ended page with the support email, and the finders stop) or carries on by itself with its monthly allowance. A trial can be extended, ended early or moved to a plan at any time, and a new client can start on one from the New client form. Every step is written to the credit history and the activity log.
+- **New logo and icon**: ProspectIQ has its own mark, a person inside a magnifier lens, in the header, on the sign-in page, in the admin side bar, on these pages and as the browser and home-screen icon.
+
 ## 18 November 2026
 
 - **Nothing you searched is lost**: every search on Scout, People, Companies, Industries, Company lookup and Local businesses stays as it was left while ProspectIQ is open: the results, the ticks, the roles, the edited research note, what was pushed. Each tab reopens on its last search, the browser's back button and a reload restore it without searching again, and **Refresh** runs it again on request. Clicking the open tab starts fresh. Company lookup and Local businesses now carry their search in the page address like the other tabs.

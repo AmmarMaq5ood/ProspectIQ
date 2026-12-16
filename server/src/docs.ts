@@ -44,6 +44,8 @@ export function docValues(): Record<string, string> {
     monthly_credits: DEFAULT_MONTHLY.toLocaleString('en-US'),
     daily_cap: String(DEFAULT_AUTO_PUSH_DAILY),
     max_finders: String(DEFAULT_MAX_FINDERS),
+    trial_days: String(s.trial.days),
+    trial_credits: s.trial.credits.toLocaleString('en-US'),
     support_email: s.support_email || 'your Launchpad team',
     app_url: config.publicUrl,
     docs_url: `${config.publicUrl}/docs`,
@@ -117,6 +119,7 @@ function layout(page: DocPage, body: string, toc: { id: string; text: string }[]
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap&text=ProspectIQBYLAUNCHD%20">
 <title>${esc(page.title)} · ProspectIQ</title>
 <style>
 :root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #7b7894; --primary: #6a5ae0; --primary-soft: #efecff; --primary-line: #d3ccff; --accent: #6a5ae0; --code: #f3f1fb; }
@@ -129,7 +132,8 @@ a:hover { text-decoration: underline; }
 .side { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 20px; background: var(--surface); border-right: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; font-weight: 600; font-size: 16px; color: var(--text); }
 .brand span { color: var(--muted); font-weight: 500; }
-.brand svg { width: 20px; height: 20px; color: var(--primary); }
+.brand svg { width: 26px; height: 26px; color: var(--primary); flex: none; }
+.brand b { font-family: "Inter", "Manrope", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.025em; }
 .pages { display: flex; flex-direction: column; gap: 4px; }
 .pages a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--text-2); }
 .pages a:hover { background: var(--page); text-decoration: none; }
@@ -192,7 +196,7 @@ article p.cap { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
 <body>
 <div class="wrap">
   <aside class="side">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>ProspectIQ <span>Docs</span></div>
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="pqm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="46" cy="46" r="31" fill="#000"/><circle cx="45.5" cy="37.3" r="9.4" fill="#fff"/><path d="M25.79 63.22 A22 22 0 0 1 65.21 63.22 A26.5 26.5 0 0 1 25.79 63.22 Z" fill="#fff"/><path d="M75 41.6 L110 39.4 L110 52.6 L75 50.4 Z" transform="rotate(45 46 46)" fill="#000"/></mask></defs><circle cx="50" cy="50" r="47" fill="currentColor" mask="url(#pqm)"/></svg><b>ProspectIQ</b> <span>Docs</span></div>
     <nav class="pages" aria-label="Documentation">${nav}</nav>
     ${onPage}
     <div class="side-foot">

@@ -6,6 +6,7 @@ import { Num } from '../components/Motion';
 import { Errors, Pager, PerPage } from '../components/ui';
 import type { AdminActivityPage, Overview } from '../types';
 import { Progress } from '../components/Charts';
+import { TrialPill } from './AdminTrial';
 
 const KINDS: [string, string][] = [['', 'Everything'], ['finder', 'Finder runs'], ['push', 'Pushes'], ['search', 'Searches'], ['lookup', 'Lookups'], ['credits', 'Credits']];
 const ICON: Record<string, string> = { finder: 'calendar', push: 'push', search: 'search', lookup: 'link', credits: 'chart', system: 'settings' };
@@ -34,7 +35,7 @@ export default function AdminOverview() {
         <p className="sub">All clients, this month. Credits reset on the 1st in each client's timezone.</p>
       </div>
       <section className="kpis" aria-label="Totals">
-        <div className="kpi hero"><div className="l">Clients</div><div className="v"><Num value={t.clients} /></div><div className="n">{nf(t.connected)} connected to Launchpad</div></div>
+        <div className="kpi hero"><div className="l">Clients</div><div className="v"><Num value={t.clients} /></div><div className="n">{nf(t.connected)} connected to Launchpad{t.on_trial ? ` · ${nf(t.on_trial)} on a free trial` : ''}{t.trials_ended ? <> · <span className="od">{nf(t.trials_ended)} trial{t.trials_ended === 1 ? '' : 's'} ended</span></> : null}</div></div>
         <div className="kpi"><div className="l">Leads added this month</div><div className="v"><Num value={t.pushed_month} /></div><div className="n">pushes and finder runs</div></div>
         <div className="kpi"><div className="l">Credits used this month</div><div className="v"><Num value={t.credits_used} /></div><div className="n">of {nf(t.credits_total)} across all clients</div></div>
         <div className="kpi"><div className="l">Credits left</div><div className="v"><Num value={t.credits_left} /></div><div className="n">{t.clients_out ? <span className="od">{t.clients_out} client{t.clients_out === 1 ? '' : 's'} at zero</span> : 'nobody at zero'}</div></div>
@@ -58,7 +59,7 @@ export default function AdminOverview() {
               <tbody>
                 {d.clients.map((c) => (
                   <tr key={c.slug} onClick={() => nav(`/admin/clients/${c.slug}`)}>
-                    <td><span className="nm">{c.name}{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}</span><span className="st">{c.slug}</span></td>
+                    <td><span className="nm">{c.name}{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}{c.trial && <span style={{ marginLeft: 8 }}><TrialPill t={c.trial} /></span>}</span><span className="st">{c.slug}</span></td>
                     <td>{c.connected ? <span className="pill good">connected</span> : <span className="pill bad">not connected</span>}</td>
                     <td className="num">{nf(c.credits.left)} <span className="status">/ {nf(c.credits.total)}</span></td>
                     <td>{c.last ? <><span className="nm">{c.last.title}</span><span className="st">{fmtWhen(c.last.t, 'UTC')} UTC</span></> : <span className="status">—</span>}</td>

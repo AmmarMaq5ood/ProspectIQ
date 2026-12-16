@@ -7,6 +7,7 @@ import type { Client, Profile } from './types.js';
 import { creditsView, rollover } from './credits.js';
 import fs from 'node:fs';
 import { blankTargeting, cleanTargeting } from './icp.js';
+import { cleanTrial, cleanTrialSettings, startTrial, trialRollover, trialView, type TrialSettings } from './trial.js';
 
 const INDEX = () => path.join(config.dataDir, 'clients.json');
 
@@ -72,6 +73,7 @@ export function getClient(slug: string): Client | null {
   if (!c) return null;
   normalize(c);
   rollover(c);
+  trialRollover(c);
   return c;
 }
 
@@ -89,6 +91,7 @@ function normalize(c: Client): Client {
   if (!c.keys) c.keys = { openai: '', openai_model: '', apollo: '', treg: '' };
   if (typeof c.keys.treg !== 'string') c.keys.treg = '';
   c.targeting = cleanTargeting(c.targeting);
+  if (c.trial) { const t = cleanTrial(c.trial); if (t) c.trial = t; else delete c.trial; }
   delete raw.limits;
   return c;
 }
@@ -106,7 +109,8 @@ const SETTINGS = () => path.join(config.dataDir, 'settings.json');
 
 export interface AgencyKeys { openai: string; apollo: string; treg: string; serpapi: string; gmaps: string }
 /** `maps_cost`: what one Google Maps search costs the agency in dollars (plan price / searches included); 0 = counts only. */
-export interface AgencySettings { link_secret: string; docs_secret: string; support_email: string; credit_cost: number; maps_cost: number; keys: AgencyKeys }
+/** `trial`: what a new free trial starts with (days, credits, finders, what happens at the end) and whether new clients start on one. */
+export interface AgencySettings { link_secret: string; docs_secret: string; support_email: string; credit_cost: number; maps_cost: number; keys: AgencyKeys; trial: TrialSettings }
 
 export function agencySettings(): AgencySettings {
   const s = readJson<Partial<AgencySettings>>(SETTINGS(), {});
@@ -123,6 +127,7 @@ export function agencySettings(): AgencySettings {
   if (typeof s.maps_cost !== 'number' || !(s.maps_cost >= 0)) s.maps_cost = 0;
   const k = (s.keys || {}) as Partial<AgencyKeys>;
   s.keys = { openai: typeof k.openai === 'string' ? k.openai : '', apollo: typeof k.apollo === 'string' ? k.apollo : '', treg: typeof k.treg === 'string' ? k.treg : '', serpapi: typeof k.serpapi === 'string' ? k.serpapi : '', gmaps: typeof k.gmaps === 'string' ? k.gmaps : '' };
+  s.trial = cleanTrialSettings(s.trial);
   return s as AgencySettings;
 }
 
@@ -174,7 +179,8 @@ export function deleteClient(slug: string): void {
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 }
 
-export function createClient(input: { slug: string; name: string; profile?: Partial<Profile> }): Client {
+/** `trial`: true starts the account on a free trial with the agency's defaults, false does not; left out, the agency's "new clients start on a trial" setting decides. */
+export function createClient(input: { slug: string; name: string; profile?: Partial<Profile>; trial?: boolean }): Client {
   const slug = input.slug.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   if (slug.length < 2) throw new Error('Slug needs at least two letters or digits.');
   if (getClient(slug)) throw new Error(`A client with slug "${slug}" already exists.`);
@@ -192,7 +198,9 @@ export function createClient(input: { slug: string; name: string; profile?: Part
     targeting: blankTargeting(),
     profile: { ...blankProfile(input.name.trim()), ...(input.profile || {}) },
   };
-  return saveClient(client);
+  saveClient(client);
+  const onTrial = typeof input.trial === 'boolean' ? input.trial : agencySettings().trial.new_clients;
+  return onTrial ? startTrial(client, {}, 'admin') : client;
 }
 
 /** Effective keys: the client's own, else the agency's from the environment. */
@@ -253,6 +261,8 @@ export function publicClient(client: Client) {
     has_maps: !!(keys.gmaps || keys.serpapi),
     has_launchpad: !!(client.launchpad.token && client.launchpad.location_id),
     credits: creditsView(client),
+    /** The free trial this account is on (days left, its credits, whether it has ended), or null. */
+    trial: trialView(client),
     show_usage: !!client.flags.show_usage,
     show_activity: client.flags.show_activity !== false,
     email_waterfall: !!client.flags.email_waterfall && !!keys.treg,

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, errText } from '../api';
 import { useBusy } from '../components/Busy';
 import { Chips } from '../components/Chips';
@@ -11,22 +11,25 @@ import Usage from './Usage';
 import Activity from './Activity';
 import { useApp } from '../App';
 import { TargetingForm } from '../components/TargetingForm';
-import type { Angle, Client, CreditEntry, Credits, FinderView, MenuLink, Profile, AutoPush, SecretState } from '../types';
+import TrialTab, { TrialPill } from './AdminTrial';
+import type { Angle, Client, CreditEntry, Credits, FinderView, MenuLink, Profile, AutoPush, SecretState, TrialView } from '../types';
 
-type Tab = 'launchpad' | 'profile' | 'features' | 'targeting' | 'templates' | 'credits' | 'keys' | 'access' | 'finders' | 'activity' | 'usage';
-const TABS: [Tab, string, string][] = [['launchpad', 'Launchpad connection', 'link'], ['profile', 'Profile', 'building'], ['features', 'Features', 'star'], ['targeting', 'Targeting', 'filter'], ['templates', 'Templates', 'list'], ['credits', 'Credits & limits', 'chart'], ['keys', 'Keys', 'key'], ['access', 'Access & links', 'external'], ['finders', 'Finders', 'calendar'], ['activity', 'Activity', 'clock'], ['usage', 'Usage', 'chart']];
+type Tab = 'launchpad' | 'profile' | 'features' | 'targeting' | 'templates' | 'trial' | 'credits' | 'keys' | 'access' | 'finders' | 'activity' | 'usage';
+const TABS: [Tab, string, string][] = [['launchpad', 'Launchpad connection', 'link'], ['profile', 'Profile', 'building'], ['features', 'Features', 'star'], ['targeting', 'Targeting', 'filter'], ['templates', 'Templates', 'list'], ['trial', 'Free trial', 'clock'], ['credits', 'Credits & limits', 'chart'], ['keys', 'Keys', 'key'], ['access', 'Access & links', 'external'], ['finders', 'Finders', 'calendar'], ['activity', 'Activity', 'clock'], ['usage', 'Usage', 'chart']];
 
 /** The switches on the Features tab: what the client can use. */
 type FlagKey = 'targeting' | 'local' | 'email_waterfall' | 'show_activity' | 'show_usage';
 
-interface Loaded { client: Client; links: MenuLink[]; finders: FinderView[] }
+interface Loaded { client: Client; links: MenuLink[]; finders: FinderView[]; trial?: TrialView | null }
 
 /** One client's setup: each tab edits a slice and saves it on its own. */
 export default function AdminClient() {
   const { slug = '' } = useParams();
   const nav = useNavigate();
   const busy = useBusy();
-  const [tab, setTab] = useState<Tab>('launchpad');
+  const [params] = useSearchParams();
+  // ?tab=trial opens a section directly (the note on a locked account links here)
+  const [tab, setTab] = useState<Tab>(() => (TABS.some(([k]) => k === params.get('tab')) ? (params.get('tab') as Tab) : 'launchpad'));
   const [data, setData] = useState<Loaded | null>(null);
   const [c, setC] = useState<Client | null>(null);
   const [err, setErr] = useState('');
@@ -57,7 +60,8 @@ export default function AdminClient() {
         <h1>{data.client.name} <span className="status">{c.slug}</span></h1>
         <span className="head-pills">
           {data.client.secrets?.token.set && data.client.launchpad.location_id ? <span className="pill good">Launchpad connected</span> : <span className="pill bad">not connected</span>}
-          <span className="pill">{nf(Math.max(0, c.credits.monthly + c.credits.extra - c.credits.used))} credits left</span>
+          <TrialPill t={data.trial} />
+          <span className="pill">{nf(data.trial ? data.trial.left : Math.max(0, c.credits.monthly + c.credits.extra - c.credits.used))} {data.trial ? 'trial credits' : 'credits'} left</span>
           {!c.enabled && <span className="pill bad">disabled</span>}
         </span>
         <a className="btn secondary sm" href={`${import.meta.env.BASE_URL}?key=${encodeURIComponent(c.access_key)}`} target="_blank" rel="noopener" style={{ marginLeft: 'auto' }}><Icon name="external" />Open as this client</a>
@@ -82,6 +86,7 @@ export default function AdminClient() {
       {tab === 'targeting' && <TargetingTab c={c} set={set} onSave={() => save({ targeting: c.targeting }, 'Targeting')} />}
       {tab === 'templates' && <TemplatesTab c={c} set={set} onSave={() => save({ profile: c.profile }, 'Templates')} />}
       {tab === 'features' && <FeaturesTab c={c} onFlag={(k, v) => { set((x) => { x.flags[k] = v; }); save({ flags: { [k]: v } }, 'Features'); }} />}
+      {tab === 'trial' && <TrialTab c={c} slug={slug} onChanged={load} />}
       {tab === 'credits' && <CreditsTab c={c} slug={slug} />}
       {tab === 'keys' && <KeysTab c={c} set={set} onSave={() => save({ keys: c.keys }, 'Keys')} onClear={(k) => { if (confirm('Remove this client\'s own key? The agency key takes over.')) save({ keys: { [k]: null } }, 'Keys'); }} />}
       {tab === 'access' && <AccessTab c={c} links={data.links} set={set} onSave={() => save({ enabled: c.enabled, name: c.name }, 'Access')} onRotate={async () => {
@@ -291,12 +296,13 @@ function CreditsTab({ c, slug }: { c: Client; slug: string }) {
         <h2>Monthly credits</h2>
         <p className="sub">One credit per lead added to Launchpad as a new contact with a work email. Searching is free. The allowance resets on the 1st of each month in the client's timezone. At zero, pushes and finders stop and the client sees the reset date and the support email.</p>
         {err && <Notice kind="err"><p>{err}</p></Notice>}
+        {cur.trial && <Notice kind="ok"><p><strong>This account is on a free trial.</strong> The ring, "Used" and "Left" show the trial's credits, and a bonus or a top-up here goes to the trial. The monthly allowance below starts when the trial is over. The trial's length and credits are on the Free trial tab.</p></Notice>}
         <div className="credits-card">
-          <CreditsRing big total={cur.total} used={cur.used} left={cur.left} resets={cur.resets_label} />
+          <CreditsRing big total={cur.total} used={cur.used} left={cur.left} resets={cur.resets_label} trial={cur.trial ? cur.trial_ends_label : undefined} />
           <dl className="kv">
             <dt>Monthly allowance</dt><dd><b><Num value={cur.monthly} /></b></dd>
             <dt>Bonus this month</dt><dd><Num value={cur.extra} /></dd>
-            <dt>Used this month</dt><dd><Num value={cur.used} /></dd>
+            <dt>{cur.trial ? 'Used in the trial' : 'Used this month'}</dt><dd><Num value={cur.used} /></dd>
             <dt>Left</dt><dd><Num value={cur.left} /></dd>
             <dt>Resets on</dt><dd>{cur.resets_label || '—'}</dd>
           </dl>

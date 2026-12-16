@@ -26,6 +26,8 @@ Clients → **New client**, then work through the sections on the client page.
 4. **Keys & limits**. Leave the keys blank to use the agency keys from Settings. Set the daily cap on automatic pushes and how many finders may run at a time, and switch the email waterfall on if the client should get it.
 5. **Access & links**. The client's own menu link with their access key. **Rotate** the key if it leaks. Most agencies use the one universal link from Settings instead and add it once at agency level.
 
+Tick **Start on a free trial** on the New client form to start the account on a trial with the defaults from Settings. Whether the tick starts on is a setting too. See Free trial below.
+
 ## The client page, section by section
 
 ### Features
@@ -41,7 +43,23 @@ What this client can use, one card per feature with the switch, what it does and
 
 New clients start with Targeting, Local businesses and Activity on, and the email waterfall and Usage off.
 
+### Free trial
+
+A trial gives an account its own credits for a set number of days. While it runs, pushes and finders spend the trial's credits and the monthly allowance waits.
+
+- **Start a free trial**: the length in days, the trial credits for the whole trial, how many daily finders may run at a time, and what happens when it ends. The fields start from the defaults on Settings.
+- **When the trial ends**, one of two things happens, as chosen for that trial:
+  - **Lock the account until it is moved to a plan**: the client sees a "Your free trial has ended" page with the support email, nothing can be searched or pushed, and the finders do not run. You can still open the account as the agency.
+  - **Carry on by itself with the monthly allowance**: the trial closes on its last day and the monthly allowance starts, with nothing for you to do.
+- **Change this trial**: the last day (the trial runs to the end of that day in the client's timezone), the **+ 3 / + 7 / + 14 days** buttons, the credits, the finders and what happens at the end. Adding days to a trial that has already ended counts from today and opens the account again.
+- **Move to a plan**: closes the trial now and starts the monthly allowance you enter, with a full month of credits.
+- **End the trial today**: stops it early, then does what "When the trial ends" says.
+- If the trial's credits run out before the last day, pushes and finders stop and the client is told who to email to choose a plan. Raise the trial's credits here, or add bonus credits on Credits & limits, to give more.
+- Accounts on a trial are marked on Overview and on the Clients list with the days left, and an ended trial is marked in red.
+
 ### Credits & limits
+
+While an account is on a free trial, the ring, **Used** and **Left** on this page show the trial's credits, and a bonus or a top-up goes to the trial. The monthly allowance starts when the trial is over.
 
 - **Monthly allowance**: the credits that reset on the 1st in the client's timezone. Default {{monthly_credits}}.
 - **Bonus credits**: extra credits for the current month only.
@@ -70,7 +88,8 @@ The client's own log and usage, the same views the client sees, plus the entries
 
 - **Universal menu link**: `…/?loc={{location.id}}&k=<secret>`. Added once in Launchpad at agency level under custom menu links, it opens each sub-account's own ProspectIQ, matched by the location id saved on the client's connection. Sub-accounts not set up yet see a "not switched on" page. **Rotate** the secret if it leaks; the old link stops working at once.
 - **Team docs link**: the product overview, this guide and the changelog, for the team and sales. Clients never see these pages. Without the link or an admin sign-in, the docs show only the client guide, with no link out of Launchpad. Opening the link once unlocks the pages in that browser for 30 days.
-- **Support email**: shown to clients when they run out of credits, and in the finders' limit messages.
+- **Support email**: shown to clients when they run out of credits, when a free trial ends, and in the finders' limit messages.
+- **Free trial defaults**: what a new trial starts with: the length in days, the trial credits, the finders at a time and what happens when it ends, plus whether new clients start on a trial. The defaults apply to trials started from then on; a running trial keeps its own settings.
 - **Cost per lookup credit**: what the agency pays per credit, used by the Costs page.
 - **API keys**: the research database, the AI model, the email waterfall and Google Maps for the Local businesses tab: a Google Maps Platform key from Google Cloud with "Places API (New)" enabled and billing on, or a SerpAPI key as the alternative. Google is used when both are set. Keys are shown masked once saved. **Remove** clears one. A key pasted here is used by every client without a key of their own.
 - **Google Maps search cost**: what the agency pays per Maps search (Google's per-request price after the free allowance, or a SerpAPI plan price ÷ searches included), used by the Costs page. 0 shows counts only.
@@ -93,6 +112,9 @@ Pick a month. The page shows the agency's spend by account, by feature (Scout, t
 | Task | Where |
 | --- | --- |
 | A client ran out of credits | Client → Credits & visibility → add bonus credits or **Top up to full** |
+| Put a client on a free trial | Client → Free trial → **Start free trial**, or tick it on the New client form |
+| A trial needs more time or credits | Client → Free trial → **+ 7 days**, a later last day, or more trial credits |
+| A trial client is ready to pay | Client → Free trial → **Move to a plan** with their monthly allowance |
 | A client wants more automatic leads | Client → Keys & limits → raise **Automatic pushes per day** or **Finders at a time** |
 | Switch on the email waterfall for a client | Client → Keys & limits → **Email waterfall** |
 | A finder is misbehaving | Client → Finders → pause it, or open the client's Scout tab with **Open as** and inspect the search |

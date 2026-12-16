@@ -20,6 +20,9 @@ import { DOC_PAGES, DOCS_DIR, fillPlaceholders, isTeam, notFoundPage, renderDoc 
 import { parsePeopleList, sourceOf, statsFromRows } from './wfadmin.js';
 import type { Client, Finder, Person, UsageRow, Org } from './types.js';
 import { blankTargeting, cleanTargeting, effectiveTargeting, featureOn, matchOrg, matchPerson, matchText, mentions, summaryRule, tagsFor, targetingActive } from './icp.js';
+import { createClient, deleteClient, getClient } from './clients.js';
+import { creditLedger, creditsView, spendCredits } from './credits.js';
+import { cleanTrial, cleanTrialSettings, convertTrial, endTrialNow, startTrial, trialLocked, trialRollover, trialView, updateTrial } from './trial.js';
 
 /** Pure checks, no network: the parser, filters, samples, schedule maths, usage, drafting. */
 
@@ -351,6 +354,56 @@ ok('activity filters', readActivity('test', { kind: 'push' }).total === 3 && rea
 
   const eng = { ...samplePeople({}, 1, 1).rows[0], title: 'Engineering Manager', has_email: false };
   ok('fit line: "an engineering manager", "a purchasing manager"', /holds an engineering manager role/i.test(fitRule(eng, { ...blankIntent(), titles: ['engineering manager'] }, 'people')) && /holds a purchasing manager role/i.test(fitRule({ ...eng, title: 'Purchasing Manager' }, { ...blankIntent(), titles: ['purchasing manager'] }, 'people')));
+}
+
+/* ---- free trial: its own credits and limits, what happens at the end, and the saved steps ---- */
+{
+  const now = Date.now();
+  const day = 86400000;
+  const on: Client = { ...client, credits: { monthly: 1000, used: 0, period: '2026-10', extra: 0 }, auto_push: { daily: 50, day: '', used: 0 }, trial: { started: now - 2 * day, ends: now + 5 * day, credits: 50, used: 12, max_finders: 1, then: 'lock' } };
+  const off: Client = { ...on, trial: undefined };
+  const v = trialView(on, now)!;
+  ok('trial: an active trial reads as days and credits left', v.state === 'active' && !v.locked && v.days_left === 5 && v.days_total === 7 && v.left === 38 && trialView(off, now) === null);
+  ok('trial: its credits replace the monthly pool', creditsLeft(on) === 38 && creditsView(on).total === 50 && creditsView(on).used === 12 && creditsView(on).trial === true && creditsLeft(off) === 1000 && creditsView(off).trial === false);
+  ok('trial: finders follow the trial limit', maxFinders(on) === 1 && maxFinders(off) === 2);
+  ok('trial: too few credits is said in trial words', /Only 38 trial credits left/.test(creditCheck(on, 40)) && creditCheck(on, 38) === '');
+  const spentOut: Client = { ...on, trial: { ...on.trial!, used: 50 } };
+  ok('trial: credits used up before the last day', creditsLeft(spentOut) === 0 && /used all 50 credits of your free trial/.test(creditCheck(spentOut, 1)));
+  const over: Client = { ...on, trial: { ...on.trial!, ends: now - 1000 } };
+  ok('trial: ended and set to lock closes the account', trialLocked(over) && trialView(over, now)!.state === 'ended' && trialView(over, now)!.locked && trialView(over, now)!.days_left === 0 && creditsLeft(over) === 0 && /Your free trial ended on /.test(creditCheck(over, 1)));
+  const carry: Client = { ...over, trial: { ...over.trial!, then: 'paid' } };
+  ok('trial: ended and set to carry on is not locked', !trialLocked(carry) && !trialLocked(on) && !trialLocked(off));
+  const rolled: Client = structuredClone(carry);
+  ok('trial: carrying on moves to the monthly allowance by itself', trialRollover(rolled, false, now) && !rolled.trial && rolled.trial_done?.used === 12 && creditsLeft(rolled) === 1000 && !trialRollover(structuredClone(on), false, now) && !trialRollover(structuredClone(over), false, now));
+  ok('trial: an hour left still reads as one day', trialView({ ...on, trial: { ...on.trial!, ends: now + 3600000 } }, now)!.days_left === 1);
+  const cs = cleanTrialSettings({ days: 0, credits: -5, max_finders: 'x', then: 'nope', new_clients: 'yes' });
+  ok('trial: settings are kept within bounds', cs.days === 1 && cs.credits === 0 && cs.max_finders === 1 && cs.then === 'lock' && cs.new_clients === false && cleanTrialSettings({ days: 14, credits: 100, then: 'paid', new_clients: true }).days === 14 && cleanTrialSettings({ days: 14, then: 'paid' }).then === 'paid' && cleanTrialSettings({}).credits === 50);
+  ok('trial: a broken stored trial is dropped', cleanTrial({ credits: 10 }) === undefined && cleanTrial(null) === undefined && cleanTrial({ ends: now + day, credits: 10 })!.credits === 10);
+
+  // the saved steps on a throwaway account: start, spend, change, end early, move to a plan
+  deleteClient('trialtest');
+  let t = createClient({ slug: 'trialtest', name: 'Trial test', trial: true });
+  const d = agencySettings().trial;
+  ok('trial: a new client can start on one with the defaults', !!t.trial && t.trial.credits === d.credits && Math.round((t.trial.ends - t.trial.started) / day) === d.days && t.trial.then === d.then);
+  t = startTrial(t, { days: 10, credits: 30, max_finders: 0, then: 'lock' });
+  ok('trial: started with its own numbers', t.trial!.credits === 30 && t.trial!.max_finders === 0 && trialView(t)!.days_left === 10 && maxFinders(t) === 0);
+  spendCredits(t, 4, 'test push');
+  t = getClient('trialtest')!;
+  ok('trial: spending comes off the trial, not the month', t.trial!.used === 4 && t.credits.used === 0 && creditsLeft(t) === 26);
+  t = updateTrial(t, { credits: 40, max_finders: 2, then: 'paid', ends: t.trial!.ends + 3 * day });
+  ok('trial: changed while it runs', t.trial!.credits === 40 && t.trial!.max_finders === 2 && t.trial!.then === 'paid' && trialView(t)!.days_left === 13 && creditsLeft(t) === 36);
+  t = updateTrial(t, { then: 'lock' });
+  t = endTrialNow(t);
+  ok('trial: ended early, the account is locked', trialLocked(t) && creditsLeft(t) === 0 && trialLocked(getClient('trialtest')!));
+  t = convertTrial(t, 'admin', 300);
+  ok('trial: moved to a plan', !t.trial && t.credits.monthly === 300 && creditsLeft(t) === 300 && t.trial_done?.used === 4 && !getClient('trialtest')!.trial);
+  const hist = creditLedger('trialtest', 30).map((e) => e.reason).join(' | ');
+  ok('trial: the credit history records each step', /free trial started/.test(hist) && /\(free trial\)/.test(hist) && /free trial changed/.test(hist) && /ended early/.test(hist) && /free trial closed/.test(hist));
+  deleteClient('trialtest2');
+  const none = createClient({ slug: 'trialtest2', name: 'No trial', trial: false });
+  ok('trial: a client created without one has none', !none.trial);
+  deleteClient('trialtest');
+  deleteClient('trialtest2');
 }
 
 console.log(process.exitCode ? `FAILURES in ${n} checks` : `all ${n} checks pass`);

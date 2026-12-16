@@ -209,7 +209,19 @@ export interface Client {
   profile: Profile;
   /** What gets highlighted, tagged, and what finders may push alone. */
   targeting: Targeting;
+  /** A free trial (admin → Free trial). While it is set, its own credits are spent and the monthly allowance waits. */
+  trial?: Trial;
+  /** The last trial this account finished, kept for the record. */
+  trial_done?: { started: number; ends: number; credits: number; used: number; closed: number; how: 'paid' };
 }
+
+/**
+ * A free trial: from `started` to `ends` (epoch ms) the account spends from
+ * `credits`. `then` is what happens afterwards: 'lock' keeps the account
+ * closed until the agency moves it to a plan, 'paid' starts the monthly
+ * allowance on its own.
+ */
+export interface Trial { started: number; ends: number; credits: number; used: number; max_finders: number; then: 'lock' | 'paid' }
 
 export interface CreditEntry { t: number; delta: number; reason: string; by: string; left: number }
 

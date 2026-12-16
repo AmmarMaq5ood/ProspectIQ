@@ -13,6 +13,8 @@ export const DEFAULT_MAX_FINDERS = 2;
 
 /** How many finders may be running at the same time for this client. */
 export function maxFinders(c: Client): number {
+  // On a free trial the trial's own limit applies.
+  if (c.trial) return Math.max(0, Math.round(c.trial.max_finders));
   const m = c.auto_push?.max_finders;
   return typeof m === 'number' && m >= 0 ? Math.round(m) : DEFAULT_MAX_FINDERS;
 }

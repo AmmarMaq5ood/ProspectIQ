@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, errText } from '../api';
 import { Icon } from '../components/Icon';
 import { Errors, Notice } from '../components/ui';
-import type { SecretState } from '../types';
+import type { SecretState, TrialSettings } from '../types';
+import { Switch } from '../components/Motion';
 
 type KeyId = 'openai' | 'apollo' | 'treg' | 'serpapi' | 'gmaps';
 const KEY_ROWS: [KeyId, string, string][] = [['apollo', 'Research database key', 'Searches, lookups and the work-email reveals. Every client without a key of their own uses this.'], ['openai', 'OpenAI key (GPT)', 'Reads plain-words requests and writes the fit lines.'], ['treg', 'treg.to key', 'Email waterfall across 100+ providers for leads the research database has no email for. Switched on per client under Keys.'], ['gmaps', 'Google Maps Platform key (Places API)', 'The Local businesses tab: hotels, restaurants, clinics, dealers and other places by kind and area. A key from Google Cloud with "Places API (New)" enabled and billing on. Used ahead of the SerpAPI key when both are set; without either the tab shows sample places.'], ['serpapi', 'SerpAPI key (Google Maps, alternative)', 'Only needed if there is no Google Maps Platform key. SerpAPI fetches the same Maps results through its own service.']];
@@ -18,6 +19,14 @@ export default function AdminSettings() {
   const [keys, setKeys] = useState<Record<KeyId, SecretState> | null>(null);
   const [draft, setDraft] = useState<Record<KeyId, string>>({ openai: '', apollo: '', treg: '', serpapi: '', gmaps: '' });
   const [mapsCost, setMapsCost] = useState('');
+  const [trial, setTrial] = useState<TrialSettings | null>(null);
+  const saveTrial = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!trial) return;
+    setErr(''); setOk('');
+    try { const r = await api<{ trial: TrialSettings }>('/admin/settings', { method: 'PUT', body: { trial } }); setTrial(r.trial); setOk('Free trial defaults saved. They apply to trials started from now on; running trials keep their own settings.'); }
+    catch (x) { setErr(errText(x)); }
+  };
   const saveKey = async (k: KeyId, value: string | null) => {
     setErr(''); setOk('');
     if (value === null && !confirm('Remove this key? Clients without a key of their own stop using it; the server .env key, if any, takes over.')) return;
@@ -26,7 +35,7 @@ export default function AdminSettings() {
   };
   const [ok, setOk] = useState('');
   const [err, setErr] = useState('');
-  useEffect(() => { api<{ url: string; docs_url?: string; support_email?: string; credit_cost?: number; maps_cost?: number; keys?: Record<KeyId, SecretState> }>('/admin/link').then((r) => { setLink(r.url); setDocsUrl(r.docs_url || ''); setSupport(r.support_email || ''); setCreditCost(r.credit_cost ? String(r.credit_cost) : ''); setMapsCost(r.maps_cost ? String(r.maps_cost) : ''); setKeys(r.keys || null); }).catch((e) => setErr(errText(e))); }, []);
+  useEffect(() => { api<{ url: string; docs_url?: string; support_email?: string; credit_cost?: number; maps_cost?: number; keys?: Record<KeyId, SecretState>; trial?: TrialSettings }>('/admin/link').then((r) => { setTrial(r.trial || null); setLink(r.url); setDocsUrl(r.docs_url || ''); setSupport(r.support_email || ''); setCreditCost(r.credit_cost ? String(r.credit_cost) : ''); setMapsCost(r.maps_cost ? String(r.maps_cost) : ''); setKeys(r.keys || null); }).catch((e) => setErr(errText(e))); }, []);
   const saveCost = async (e: FormEvent) => {
     e.preventDefault();
     setErr(''); setOk('');
@@ -108,6 +117,31 @@ export default function AdminSettings() {
         ) : <p className="empty">Loading…</p>}
       </section>
       <section className="card" style={{ marginBottom: 12 }}>
+        <h2>Free trial defaults</h2>
+        <p className="sub">What a new free trial starts with. Each trial can be changed on the client's Free trial tab while it runs: its last day, its credits, the finders and what happens at the end. During a trial the account spends the trial's credits, and the monthly allowance waits.</p>
+        {trial ? (
+          <form onSubmit={saveTrial}>
+            <div className="form-grid">
+              <div><label className="f" htmlFor="td-days">Length in days</label><input type="number" id="td-days" min={1} max={365} step={1} value={trial.days} onChange={(e) => setTrial({ ...trial, days: Math.max(1, Math.round(Number(e.target.value) || 1)) })} /></div>
+              <div><label className="f" htmlFor="td-credits">Trial credits (for the whole trial)</label><input type="number" id="td-credits" min={0} step={10} value={trial.credits} onChange={(e) => setTrial({ ...trial, credits: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></div>
+              <div><label className="f" htmlFor="td-finders">Daily finders running at a time</label><input type="number" id="td-finders" min={0} step={1} value={trial.max_finders} onChange={(e) => setTrial({ ...trial, max_finders: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></div>
+              <div>
+                <label className="f" htmlFor="td-then">When a trial ends</label>
+                <select id="td-then" className="in" value={trial.then} onChange={(e) => setTrial({ ...trial, then: e.target.value === 'paid' ? 'paid' : 'lock' })}>
+                  <option value="lock">Lock the account until it is moved to a plan</option>
+                  <option value="paid">Carry on by itself with the monthly allowance</option>
+                </select>
+              </div>
+              <div className="full"><Switch on={trial.new_clients} onChange={(v) => setTrial({ ...trial, new_clients: v })} label="New clients start on a free trial (the tick on the New client form starts on)" /></div>
+            </div>
+            <div className="savebar">
+              <span className="hint">A locked account shows the client a trial-ended page with the support email below, and its finders do not run.</span>
+              <button className="btn" type="submit"><Icon name="check" />Save</button>
+            </div>
+          </form>
+        ) : <p className="empty">Loading…</p>}
+      </section>
+      <section className="card" style={{ marginBottom: 12 }}>
         <h2>Research credit cost</h2>
         <p className="sub">What one research credit costs us in dollars, from the research plan (plan price ÷ credits included). The Costs page turns credit counts into dollars with it. Leave at 0 to show counts only. GPT prices per model are set on the server.</p>
         <form className="newc" onSubmit={saveCost}>
@@ -127,7 +161,7 @@ export default function AdminSettings() {
       </section>
       <section className="card">
         <h2>Support email</h2>
-        <p className="sub">Shown to clients when they run out of credits: "To upgrade your plan, email …". Leave blank to say "contact your Launchpad team" instead.</p>
+        <p className="sub">Shown to clients when they run out of credits ("To upgrade your plan, email …") and when a free trial ends ("email … to choose a plan"). Leave blank to say "contact your Launchpad team" instead.</p>
         <form className="newc" onSubmit={saveSupport}>
           <div><label className="f" htmlFor="se">Email address</label><input type="email" id="se" value={support} onChange={(e) => setSupport(e.target.value)} placeholder="support@launchpadinnovations.ai" autoComplete="off" /></div>
           <div />

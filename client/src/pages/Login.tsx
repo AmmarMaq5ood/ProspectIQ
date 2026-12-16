@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, errText, setKey } from '../api';
 import { useApp } from '../App';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 
 export default function Login() {
   const { me, reload } = useApp();
@@ -38,7 +39,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-card">
-        <span className="ask-kicker dark"><Icon name="spark" />ProspectIQ</span>
+        <Logo sub className="lg" />
         <h2>Sign in</h2>
         <p className="sub">Clients open ProspectIQ from their Launchpad menu and are signed in on the way. Paste the access key here to open it directly.</p>
         {err && <div className="err" role="alert"><p>{err}</p></div>}

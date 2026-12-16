@@ -12,6 +12,9 @@ import AdminCosts from './pages/AdminCosts';
 import AdminWaterfall from './pages/AdminWaterfall';
 import { ThemeToggle, useAdminTheme } from './components/Theme';
 import { Icon } from './components/Icon';
+import { Logo } from './components/Logo';
+import { Notice } from './components/ui';
+import TrialEnded from './pages/TrialEnded';
 import { PeopleAtProvider } from './components/PeopleAt';
 import { keepClear, tabHref, tabRemember } from './keep';
 import Login from './pages/Login';
@@ -150,16 +153,21 @@ function Shell() {
     return () => { el.removeEventListener('scroll', mark); window.removeEventListener('resize', mark); };
   }, [loc.pathname]);
 
+  /* a free trial that has ended: the client gets the trial-ended page; the agency still sees the app, with a note */
+  const trial = c.trial;
+  if (trial?.locked && !me.admin) return <TrialEnded c={c} />;
+
   return (
     <PeopleAtProvider>
       <TopProgress active={busy.active} />
       <header className="top">
         <div className="ttl">
-          <h1>ProspectIQ{me.sample && <span className="badge">Sample data</span>}</h1>
+          <h1 className="brandline"><Logo />{me.sample && <span className="badge">Sample data</span>}</h1>
           <p className="sub">{c.name} · Find the buyers and companies you want in plain words, then push them into Launchpad.</p>
         </div>
         <div className="ctrls">
-          <CreditsRing total={c.credits.total} used={c.credits.used} left={c.credits.left} resets={c.credits.resets_label} />
+          {trial?.state === 'active' && <span className={`trialpill${trial.days_left <= 2 ? ' soon' : ''}`} title={`Your free trial runs until ${trial.ends_label}`} role="status"><Icon name="clock" />Free trial · {trial.days_left} day{trial.days_left === 1 ? '' : 's'} left</span>}
+          <CreditsRing total={c.credits.total} used={c.credits.used} left={c.credits.left} resets={c.credits.resets_label} trial={c.credits.trial ? c.credits.trial_ends_label : undefined} />
           <a className="btn secondary sm" href={`${import.meta.env.BASE_URL}docs/client-guide`} target="_blank" rel="noopener"><Icon name="link" />Guide</a>
           {me.admin && <Link className="btn secondary sm" to="/admin"><Icon name="settings" />Admin</Link>}
           {me.admin && <button className="btn ghost sm" type="button" onClick={signOut}>Sign out</button>}
@@ -178,6 +186,7 @@ function Shell() {
         {(c.show_activity || me.admin) && tab('/activity', 'clock', 'Activity', true)}
         {(c.show_usage || me.admin) && tab('/usage', 'list', 'Usage', true)}
       </nav>
+      {trial?.locked && <Notice kind="err"><p><strong>This account's free trial ended on {trial.ends_label}.</strong> The client sees the trial-ended page and the finders do not run; you see the app because you are signed in as the agency. <Link to={`/admin/clients/${c.slug}?tab=trial`}>Open its Free trial settings</Link> to move it to a plan or add days.</p></Notice>}
       <div className="page" key={loc.pathname}><Outlet /></div>
     </PeopleAtProvider>
   );
@@ -195,7 +204,7 @@ function AdminShell() {
     <div className="admin-app">
       <TopProgress active={busy.active} />
       <aside className="side">
-        <div className="brand"><Icon name="spark" />ProspectIQ <span>Admin</span></div>
+        <div className="brand"><Logo /> <span>Admin</span></div>
         <nav aria-label="Admin">
           <NavLink to="/admin" end className={on}><Icon name="home" />Overview</NavLink>
           <NavLink to="/admin/clients" className={on}><Icon name="people" />Clients</NavLink>

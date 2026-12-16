@@ -49,6 +49,7 @@ Existing contacts are updated, never duplicated. Results already in Launchpad ar
 - Searching is free, and so are company pushes. One credit is spent for each person who lands in Launchpad as a **new contact with a work email**. Updating an existing contact costs nothing.
 - At zero, pushes and finders stop. The client sees the reset date and the agency's support address.
 - The agency can raise the allowance, add bonus credits for the current month, or top a client up to the full allowance in one click. Every change is listed in the client's credit ledger.
+- A new account can start on a **free trial**: its own credits for a set number of days, both set by the agency. When it ends, the account is either locked until it is moved to a plan or carries on with its monthly allowance.
 
 ## Email coverage
 

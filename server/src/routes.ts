@@ -16,7 +16,8 @@ import { sampleCompanies, sampleEnrich, sampleLookup, sampleNamed, samplePeople 
 import { MapsError, placeToOrg, samplePlaces, searchPlaces, searchPlacesGoogle } from './places.js';
 import { draftNote, lpOf, lpReady, lpUrl, pushProspect, roleFromTitle, sizeBucket, testConnection } from './launchpad.js';
 import { countSpent, fillEmails, pushCompanies, pushPeople, waterfallPlan } from './push.js';
-import { createFinder, describe, listFinders, nextRun, runAndSave, saveFinders, annotateTargeting } from './finders.js';
+import { createFinder, describe, listFinders, nextRun, runAndSave, saveFinders, annotateTargeting, zonedMidnight } from './finders.js';
+import { cleanTrialSettings, convertTrial, endTrialNow, startTrial, trialEndedText, trialLocked, trialView, updateTrial } from './trial.js';
 import { usageCompute, usageRead, type UsageSummary } from './usage.js';
 import { parsePeopleList, readTests, testFromSearch, testPeople, waterfallStats } from './wfadmin.js';
 import { clientDir, readJson, writeJson } from './store.js';
@@ -100,6 +101,8 @@ function requireClient(ctxName: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     const client = clientFrom(req);
     if (!client) return res.status(401).json({ error: 'Sign in with your access key.' });
+    // A free trial that has ended and waits for the agency: the account is closed to the client (the agency can still look).
+    if (trialLocked(client) && !isAdmin(req)) return res.status(402).json({ error: trialEndedText(client), trial_ended: true });
     const gate = FEATURE_OF_CTX[ctxName];
     if (gate && !featureOn(client, gate.flag) && !isAdmin(req)) return res.status(403).json({ error: `${gate.name} is not switched on for this account.` });
     req.piq = ctxFor(req, client, ctxName);
@@ -483,12 +486,13 @@ const admin = Router();
 admin.use(requireAdmin);
 
 admin.get('/clients', (_req, res) => {
-  res.json({ clients: listClients().map((c) => ({ slug: c.slug, name: c.name, enabled: c.enabled, created: c.created, connected: lpReady(lpOf(c)), has_openai: !!effectiveKeys(c).openai, has_apollo: !!effectiveKeys(c).apollo, has_maps: !!(effectiveKeys(c).gmaps || effectiveKeys(c).serpapi), finders: listFinders(c.slug).length })) });
+  res.json({ clients: listClients().map((c) => ({ slug: c.slug, name: c.name, enabled: c.enabled, created: c.created, connected: lpReady(lpOf(c)), has_openai: !!effectiveKeys(c).openai, has_apollo: !!effectiveKeys(c).apollo, has_maps: !!(effectiveKeys(c).gmaps || effectiveKeys(c).serpapi), finders: listFinders(c.slug).length, trial: trialView(c) })) });
 });
 
 admin.post('/clients', (req, res) => {
   try {
-    const c = createClient({ slug: String(req.body?.slug || req.body?.name || ''), name: String(req.body?.name || '') });
+    // `trial`: true or false as ticked on the form; left out, the "new clients start on a free trial" setting decides.
+    const c = createClient({ slug: String(req.body?.slug || req.body?.name || ''), name: String(req.body?.name || ''), trial: typeof req.body?.trial === 'boolean' ? req.body.trial : undefined });
     res.json({ client: c });
   } catch (e) {
     res.status(400).json({ error: (e as Error).message });
@@ -498,7 +502,7 @@ admin.post('/clients', (req, res) => {
 admin.get('/clients/:slug', (req, res) => {
   const c = getClient(String(req.params.slug));
   if (!c) return res.status(404).json({ error: 'No such client.' });
-  res.json({ client: adminView(c), links: menuLinks(c), finders: listFinders(c.slug).map((f) => finderView(f, c.launchpad.timezone)) });
+  res.json({ client: adminView(c), links: menuLinks(c), finders: listFinders(c.slug).map((f) => finderView(f, c.launchpad.timezone)), trial: trialView(c) });
 });
 
 admin.put('/clients/:slug', (req, res) => {
@@ -583,6 +587,56 @@ admin.post('/clients/:slug/credits', (req, res) => {
   res.json({ credits: creditsView(c), ledger: creditLedger(c.slug, 100), auto_push: autoPushState(c) });
 });
 
+/* ---- the free trial: its length, credits, finders, and what happens when it ends ---- */
+
+const trialPayload = (c: Client) => ({ trial: trialView(c), done: c.trial_done || null, defaults: agencySettings().trial, credits: creditsView(c), monthly: c.credits.monthly, timezone: c.launchpad.timezone });
+
+admin.get('/clients/:slug/trial', (req, res) => {
+  const c = getClient(String(req.params.slug));
+  if (!c) return res.status(404).json({ error: 'No such client.' });
+  res.json(trialPayload(c));
+});
+
+admin.post('/clients/:slug/trial', (req, res) => {
+  let c = getClient(String(req.params.slug));
+  if (!c) return res.status(404).json({ error: 'No such client.' });
+  const b = req.body || {};
+  const action = String(b.action || '');
+  if (action === 'start') {
+    const days = Number(b.days);
+    if (b.days !== undefined && b.days !== '' && !(Number.isFinite(days) && days >= 1)) return res.status(400).json({ error: 'The trial needs to last at least one day.' });
+    c = startTrial(c, { days: b.days, credits: b.credits, max_finders: b.max_finders, then: b.then });
+  } else if (action === 'update') {
+    if (!c.trial) return res.status(400).json({ error: 'This account is not on a free trial. Start one first.' });
+    const patch: { ends?: number; credits?: unknown; max_finders?: unknown; then?: unknown } = { credits: b.credits, max_finders: b.max_finders, then: b.then };
+    // The last day comes as a calendar date: the trial runs to the end of that day in the client's timezone.
+    if (typeof b.ends_on === 'string' && b.ends_on) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.ends_on);
+      if (!m) return res.status(400).json({ error: 'The last day must be a date, such as 2027-01-15.' });
+      // One second before the next midnight, so the date shown for the end is this day and not the next.
+      const ends = zonedMidnight(Number(m[1]), Number(m[2]), Number(m[3]), c.launchpad.timezone || 'UTC') + 86400000 - 1000;
+      if (!(ends > c.trial.started)) return res.status(400).json({ error: 'The last day cannot be before the day the trial started.' });
+      patch.ends = ends;
+    } else if (b.extend_days !== undefined && b.extend_days !== '') {
+      const add = Math.round(Number(b.extend_days));
+      if (!Number.isFinite(add) || add === 0) return res.status(400).json({ error: 'Say how many days to add.' });
+      // Extending a trial that is already over counts from today, so "3 more days" means three days from now.
+      patch.ends = Math.max(c.trial.ends, Date.now()) + add * 86400000;
+      if (!(patch.ends > c.trial.started)) return res.status(400).json({ error: 'That would end the trial before it started.' });
+    }
+    c = updateTrial(c, patch);
+  } else if (action === 'end') {
+    if (!c.trial) return res.status(400).json({ error: 'This account is not on a free trial.' });
+    c = endTrialNow(c);
+  } else if (action === 'convert') {
+    if (!c.trial) return res.status(400).json({ error: 'This account is not on a free trial.' });
+    const monthly = b.monthly === undefined || b.monthly === '' ? undefined : Number(b.monthly);
+    if (monthly !== undefined && !(Number.isFinite(monthly) && monthly >= 0)) return res.status(400).json({ error: 'The monthly allowance must be a number, 0 or more.' });
+    c = convertTrial(c, 'admin', monthly);
+  } else return res.status(400).json({ error: 'Send an action: start, update, end or convert.' });
+  res.json(trialPayload(getClient(c.slug) || c));
+});
+
 admin.get('/overview', (_req, res) => {
   const clients = listClients();
   const now = Date.now();
@@ -590,7 +644,7 @@ admin.get('/overview', (_req, res) => {
   const monthStart = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1);
   const rows = clients.map((c) => {
     const acts = readActivity(c.slug, { per: 100 }).rows;
-    return { slug: c.slug, name: c.name, enabled: c.enabled, connected: lpReady(lpOf(c)), credits: creditsView(c), finders: listFinders(c.slug).length, last: acts[0] || null, acts };
+    return { slug: c.slug, name: c.name, enabled: c.enabled, connected: lpReady(lpOf(c)), credits: creditsView(c), trial: trialView(c), finders: listFinders(c.slug).length, last: acts[0] || null, acts };
   });
   const all = rows.flatMap((r) => r.acts);
   const totals = {
@@ -601,6 +655,8 @@ admin.get('/overview', (_req, res) => {
     credits_used: rows.reduce((n, r) => n + r.credits.used, 0),
     credits_left: rows.reduce((n, r) => n + r.credits.left, 0),
     clients_out: rows.filter((r) => r.credits.left <= 0).length,
+    on_trial: rows.filter((r) => r.trial?.state === 'active').length,
+    trials_ended: rows.filter((r) => r.trial?.state === 'ended').length,
     pushed_month: all.filter((a) => (a.kind === 'push' || a.kind === 'finder') && a.t >= monthStart).reduce((n, a) => n + (a.n || 0), 0),
     searches_month: all.filter((a) => a.kind === 'search' && a.t >= monthStart).length,
     finder_runs_today: all.filter((a) => a.kind === 'finder' && a.t >= dayStart).length,
@@ -617,7 +673,7 @@ admin.get('/activity', (req, res) => {
 
 admin.get('/link', (_req, res) => {
   const s = agencySettings();
-  res.json({ url: universalLink(), docs_url: teamDocsUrl(), secret_set: !!s.link_secret, support_email: s.support_email, credit_cost: s.credit_cost, maps_cost: s.maps_cost, keys: agencyKeyStates() });
+  res.json({ url: universalLink(), docs_url: teamDocsUrl(), secret_set: !!s.link_secret, support_email: s.support_email, credit_cost: s.credit_cost, maps_cost: s.maps_cost, keys: agencyKeyStates(), trial: s.trial });
 });
 
 admin.put('/settings', (req, res) => {
@@ -646,8 +702,14 @@ admin.put('/settings', (req, res) => {
     }
     patch.keys = keys;
   }
+  if (req.body?.trial && typeof req.body.trial === 'object') {
+    const t = req.body.trial as Record<string, unknown>;
+    if (t.days !== undefined && !(Number(t.days) >= 1)) return res.status(400).json({ error: 'A trial needs to last at least one day.' });
+    if (t.credits !== undefined && !(Number(t.credits) >= 0)) return res.status(400).json({ error: 'Trial credits must be a number, 0 or more.' });
+    patch.trial = cleanTrialSettings(t, agencySettings().trial);
+  }
   const s = saveAgencySettings(patch);
-  res.json({ support_email: s.support_email, credit_cost: s.credit_cost, maps_cost: s.maps_cost, keys: agencyKeyStates() });
+  res.json({ support_email: s.support_email, credit_cost: s.credit_cost, maps_cost: s.maps_cost, keys: agencyKeyStates(), trial: s.trial });
 });
 
 /* ---- the cost report: every client's spend, by month, account, feature, model and day ---- */

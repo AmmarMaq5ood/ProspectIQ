@@ -150,6 +150,8 @@ export interface PublicClient {
   has_maps: boolean;
   has_launchpad: boolean;
   credits: Credits;
+  /** The free trial this account is on, or null. */
+  trial: TrialView | null;
   show_usage: boolean;
   show_activity: boolean;
   /** The email waterfall is on for this client (and a key is set): pushes may find emails the research database has none for. */
@@ -165,6 +167,12 @@ export interface PublicClient {
 export interface AutoPush { daily: number; used: number; left: number; day: string; timezone: string; max_finders: number }
 
 export interface Me { client: PublicClient | null; admin: boolean; sample: boolean }
+
+/** A free trial as the app shows it. `locked`: it has ended and the account waits for the agency. */
+export interface TrialView { state: 'active' | 'ended'; locked: boolean; started: number; ends: number; ends_label: string; ends_on: string; days_total: number; days_left: number; credits: number; used: number; left: number; max_finders: number; then: 'lock' | 'paid' }
+/** What a new trial starts with (Admin → Settings). */
+export interface TrialSettings { days: number; credits: number; max_finders: number; then: 'lock' | 'paid'; new_clients: boolean }
+export interface TrialPayload { trial: TrialView | null; done: { started: number; ends: number; credits: number; used: number; closed: number } | null; defaults: TrialSettings; credits: Credits; monthly: number; timezone: string }
 
 export interface Options {
   seniority: Record<string, string>;
@@ -231,7 +239,7 @@ export interface PeoplePushed { results: PushResult[]; errors: string[]; credits
 
 export interface CreditEntry { t: number; delta: number; reason: string; by: string; left: number }
 
-export interface Credits { monthly: number; extra: number; used: number; total: number; left: number; period: string; resets_on: string; resets_label: string }
+export interface Credits { monthly: number; extra: number; used: number; total: number; left: number; period: string; resets_on: string; resets_label: string; /** On a free trial: used, total and left are the trial's. */ trial?: boolean; trial_ends_label?: string }
 
 export interface CompaniesPushed { results: { name: string; id: string; domain: string }[]; errors: string[]; links: string[] }
 
@@ -320,9 +328,10 @@ export interface Client {
   auto_push: { daily: number; day: string; used: number; max_finders?: number };
   profile: Profile;
   targeting: Targeting;
+  trial?: { started: number; ends: number; credits: number; used: number; max_finders: number; then: 'lock' | 'paid' };
 }
 
-export interface ClientRow { slug: string; name: string; enabled: boolean; created: number; connected: boolean; has_openai: boolean; has_apollo: boolean; has_maps?: boolean; finders: number }
+export interface ClientRow { slug: string; name: string; enabled: boolean; created: number; connected: boolean; has_openai: boolean; has_apollo: boolean; has_maps?: boolean; finders: number; trial?: TrialView | null }
 
 export interface MenuLink { label: string; url: string }
 
@@ -348,8 +357,8 @@ export interface CostReport {
 }
 
 export interface Overview {
-  totals: { clients: number; connected: number; finders: number; credits_total: number; credits_used: number; credits_left: number; clients_out: number; pushed_month: number; searches_month: number; finder_runs_today: number };
-  clients: { slug: string; name: string; enabled: boolean; connected: boolean; credits: Credits; finders: number; last: Activity | null }[];
+  totals: { clients: number; connected: number; finders: number; credits_total: number; credits_used: number; credits_left: number; clients_out: number; pushed_month: number; searches_month: number; finder_runs_today: number; on_trial?: number; trials_ended?: number };
+  clients: { slug: string; name: string; enabled: boolean; connected: boolean; credits: Credits; trial?: TrialView | null; finders: number; last: Activity | null }[];
 }
 
 export interface WaterfallLine { tried: number; found: number; verified: number; errors: number; cost: number; ms: number }

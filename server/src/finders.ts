@@ -15,6 +15,7 @@ import { logActivity } from './activity.js';
 import { pushCompanies, pushPeople, waterfallPlan } from './push.js';
 import type { Client, Finder, Org, Person, IcpMatch, Kind } from './types.js';
 import { effectiveTargeting, matchOrg, matchPerson, targetingActive } from './icp.js';
+import { trialLocked } from './trial.js';
 
 /** Saved searches that run on their own: storage, schedule maths, one run, and the in-process scheduler. */
 
@@ -247,6 +248,8 @@ export function startScheduler(log: (s: string) => void): void {
     try {
       for (const client of listClients()) {
         if (!client.enabled) continue;
+        // A trial that has ended and waits for the agency: nothing runs, nothing is spent.
+        if (trialLocked(client)) continue;
         const keys = effectiveKeys(client);
         const live = !!keys.apollo && lpReady(lpOf(client));
         for (const f of listFinders(client.slug)) {
