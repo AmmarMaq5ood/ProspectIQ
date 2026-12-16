@@ -8,6 +8,7 @@ import { agencySettings } from './clients.js';
 import type express_ from 'express';
 import { DEFAULT_AUTO_PUSH_DAILY, DEFAULT_MAX_FINDERS } from './autopush.js';
 import { DEFAULT_MONTHLY } from './credits.js';
+import { shareTags } from './share.js';
 
 /**
  * The documentation, served at /docs from the Markdown files in the repo's
@@ -113,9 +114,12 @@ function layout(page: DocPage, body: string, toc: { id: string; text: string }[]
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="${v.base}/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="${v.base}/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="${v.base}/favicon-192.png">
 <link rel="apple-touch-icon" href="${v.base}/apple-touch-icon.png">
 <meta name="theme-color" content="#6a5ae0">
+${shareTags(page.slug ? { title: `${page.title} · ProspectIQ`, description: page.blurb ? `ProspectIQ ${page.title.toLowerCase()}: ${page.blurb.charAt(0).toLowerCase()}${page.blurb.slice(1)}.` : undefined, path: `/docs/${page.slug}` } : { path: '/docs' })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">

@@ -47,6 +47,8 @@ New clients start with Targeting, Local businesses and Activity on, and the emai
 
 A trial gives an account its own credits for a set number of days. While it runs, pushes and finders spend the trial's credits and the monthly allowance waits.
 
+![The Free trial section of a client on a trial: where it stands, the fields that change it, and the buttons that finish it](img/admin-trial.png)
+
 - **Start a free trial**: the length in days, the trial credits for the whole trial, how many daily finders may run at a time, and what happens when it ends. The fields start from the defaults on Settings.
 - **When the trial ends**, one of two things happens, as chosen for that trial:
   - **Lock the account until it is moved to a plan**: the client sees a "Your free trial has ended" page with the support email, nothing can be searched or pushed, and the finders do not run. You can still open the account as the agency.

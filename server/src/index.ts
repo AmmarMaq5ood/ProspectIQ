@@ -8,6 +8,7 @@ import { initData } from './clients.js';
 import { api } from './routes.js';
 import { startScheduler } from './finders.js';
 import { docsRouter } from './docs.js';
+import { withShareTags } from './share.js';
 
 /**
  * ProspectIQ server: the JSON API under /api, the documentation under
@@ -49,9 +50,14 @@ site.use('/api', (err: Error & { status?: number }, _req: express.Request, res: 
 
 if (fs.existsSync(clientDist)) {
   site.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+  // The shell is sent with the link-preview tags filled in, so a pasted link shows the name, a line and the image.
+  const shellFile = path.join(clientDist, 'index.html');
+  let shell = { at: 0, html: '' };
   site.get('*', (_req, res) => {
+    const at = fs.statSync(shellFile).mtimeMs;
+    if (at !== shell.at) shell = { at, html: withShareTags(fs.readFileSync(shellFile, 'utf8')) };
     res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(path.join(clientDist, 'index.html'));
+    res.type('html').send(shell.html);
   });
 } else {
   site.get('*', (_req, res) => res.status(503).send('ProspectIQ: the client is not built yet. Run "npm run build".'));
