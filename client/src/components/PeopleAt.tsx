@@ -7,7 +7,7 @@ import { roleFromTitle } from '../roles';
 import type { IcpMatch, PeoplePushed, Person, SearchResult } from '../types';
 import { useBusy } from './Busy';
 import { Icon } from './Icon';
-import { EmptyState, Errors, IcpPill, InLp, Kept, PushedPeople } from './ui';
+import { EmptyState, Errors, IcpPill, InLp, Kept, PushedPeople, NoLaunchpad, PushError, pushedAny } from './ui';
 
 /**
  * "People at this company", without leaving the page: a side panel any
@@ -112,17 +112,19 @@ function Panel({ target, onClose }: { target: PeopleAtTarget; onClose: () => voi
   const pick = (m: 'all' | 'none' | 'email' | 'new') => setPicks(new Set(rows.filter((p) => m === 'all' || (m === 'email' && withEmail(p)) || (m === 'new' && !p.in_lp)).map((p) => p.id)));
   const refresh = () => { keepDrop(key); force.current = true; setNonce((n) => n + 1); };
 
+  const [pushErr, setPushErr] = useState('');
+  const noLp = !me.sample && !c.has_launchpad;
   const push = async () => {
-    setErr('');
+    setErr(''); setPushErr('');
     try {
       const r = await busy.run('Pushing to Launchpad… looking each person up, then creating the records', () => api<PeoplePushed>('/push/people', { body: { picks: [...picks], people: rows, roles } }));
       setPushed(r);
-      setPicks(new Set());
+      if (pushedAny(r)) setPicks(new Set());
       setRes((x) => (x ? { ...x, rows: markPushedRows(x.rows, r) } : x));
       await reload();
       panel.current?.querySelector('.drawer-b')?.scrollTo({ top: 0 });
     } catch (e) {
-      setErr(errText(e));
+      setPushErr(errText(e));
     }
   };
 
@@ -202,7 +204,9 @@ function Panel({ target, onClose }: { target: PeopleAtTarget; onClose: () => voi
             {me.sample && <span className="hint">Sample mode: pushing is off.</span>}
             {left <= 0 && <span className="warn">{outOfCredits(c)}</span>}
             {!me.sample && left > 0 && nEmail > left && <span className="warn">Only {nf(left)} credits left this month: untick {nEmail - left}.</span>}
-            <button className="btn" type="button" onClick={push} disabled={me.sample || nSel === 0 || blocked}><Icon name="push" />Push to Launchpad</button>
+            {noLp && <NoLaunchpad />}
+            <button className="btn" type="button" onClick={push} disabled={me.sample || noLp || nSel === 0 || blocked || busy.active}><Icon name="push" />Push to Launchpad</button>
+            <PushError text={pushErr} />
           </footer>
         )}
       </aside>

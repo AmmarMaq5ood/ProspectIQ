@@ -54,19 +54,19 @@ export default function AdminOverview() {
           <h2>Clients</h2>
           <p className="sub">Click one to manage it.</p>
           {d.clients.length ? (
-            <table className="clients">
+            <div className="tscroll"><table className="clients">
               <thead><tr><th scope="col">Client</th><th scope="col">Launchpad</th><th scope="col" className="num">Credits left</th><th scope="col">Last activity</th></tr></thead>
               <tbody>
                 {d.clients.map((c) => (
                   <tr key={c.slug} onClick={() => nav(`/admin/clients/${c.slug}`)}>
-                    <td><span className="nm">{c.name}{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}{c.trial && <span style={{ marginLeft: 8 }}><TrialPill t={c.trial} /></span>}</span><span className="st">{c.slug}</span></td>
+                    <td><span className="nm"><Link to={`/admin/clients/${c.slug}`} onClick={(e) => e.stopPropagation()}>{c.name}</Link>{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}{c.trial && <span style={{ marginLeft: 8 }}><TrialPill t={c.trial} /></span>}</span><span className="st">{c.slug}</span></td>
                     <td>{c.connected ? <span className="pill good">connected</span> : <span className="pill bad">not connected</span>}</td>
                     <td className="num">{nf(c.credits.left)} <span className="status">/ {nf(c.credits.total)}</span></td>
                     <td>{c.last ? <><span className="nm">{c.last.title}</span><span className="st">{fmtWhen(c.last.t, 'UTC')} UTC</span></> : <span className="status">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           ) : <p className="empty">No clients yet. <Link to="/admin/clients">Create the first one.</Link></p>}
         </div>
         <div className="card">

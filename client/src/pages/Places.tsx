@@ -5,7 +5,7 @@ import { useApp } from '../App';
 import { useBusy } from '../components/Busy';
 import { Icon } from '../components/Icon';
 import { usePeopleAt } from '../components/PeopleAt';
-import { CardHead, EmptyState, Errors, Help, Kept, PushCount, PushedCompanies, ResultsHead, SelectBar } from '../components/ui';
+import { Act, CardHead, EmptyState, Errors, Help, Kept, PushCount, PushedCompanies, ResultsHead, SelectBar, NoLaunchpad, PushError, pushedAny } from '../components/ui';
 import { keepDrop, keepGet, keepKey, keepPut } from '../keep';
 import type { CompaniesPushed, Place, PlacesRes } from '../types';
 
@@ -106,16 +106,18 @@ export default function Places() {
   const toggle = (id: string, on: boolean) => setPicks((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
   const pick = (m: 'all' | 'none' | 'email' | 'new' | 'icp') => setPicks(new Set(m === 'none' ? [] : rows.map((p) => p.id)));
 
+  const [pushErr, setPushErr] = useState('');
+  const noLp = !me.sample && !c.has_launchpad;
   const push = async () => {
     if (!r) return;
-    setErr('');
+    setErr(''); setPushErr('');
     try {
       const x = await busy.run('Pushing to Launchpad… creating the company records', () => api<CompaniesPushed>('/push/places', { body: { picks: [...picks], places: rows } }));
-      setPushed(x); setPicks(new Set());
+      setPushed(x); if (pushedAny(x)) setPicks(new Set());
       await reload();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) {
-      setErr(errText(x));
+      setPushErr(errText(x));
     }
   };
 
@@ -176,15 +178,17 @@ export default function Places() {
                 <div className="pager">
                   <span>{nf(from)}–{nf(to)}{res.more ? ' · more available' : ' · end of the list'}</span>
                   <span className="sp">
-                    <a className={`btn secondary sm${res.page <= 1 ? ' dis' : ''}`} onClick={() => res.page > 1 && go(res.page - 1)}>Previous</a>
+                    <Act className="btn secondary sm" disabled={res.page <= 1} onClick={() => res.page > 1 && go(res.page - 1)}>Previous</Act>
                     <span style={{ margin: '0 6px' }}>Page {res.page}</span>
-                    <a className={`btn secondary sm${res.more ? '' : ' dis'}`} onClick={() => res.more && go(res.page + 1)}>Next</a>
+                    <Act className="btn secondary sm" disabled={!(res.more)} onClick={() => res.more && go(res.page + 1)}>Next</Act>
                   </span>
                 </div>
                 <div className="pushbar">
                   <PushCount n={nSel} people={false} nEmail={0} left={c.credits.left} />
                   {me.sample && <span className="hint">Sample mode: pushing is off.</span>}
-                  <button className="btn" type="button" onClick={push} disabled={me.sample || nSel === 0}><Icon name="push" />Push to Launchpad</button>
+                  {noLp && <NoLaunchpad />}
+                  <button className="btn" type="button" onClick={push} disabled={me.sample || noLp || nSel === 0 || busy.active}><Icon name="push" />Push to Launchpad</button>
+                  <PushError text={pushErr} />
                 </div>
               </>
             ) : <EmptyState icon="pin" title="Nothing found" text="Try a broader kind of business, or a bigger area such as a city instead of a neighbourhood." />}

@@ -3,12 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { api, errText, fmtWhen, lpContactHref, nf } from '../api';
 import { useApp } from '../App';
 import { Icon } from '../components/Icon';
-import { Errors, Help, Pager, PerPage, ResultsHead } from '../components/ui';
+import { Act as ActLink, Errors, Help, Pager, PerPage, ResultsHead } from '../components/ui';
 import type { Activity as Act, ActivityPage } from '../types';
 
 const KINDS: [string, string][] = [['', 'Everything'], ['finder', 'Finder runs'], ['push', 'Pushes'], ['search', 'Searches'], ['lookup', 'Lookups'], ['credits', 'Credits']];
 const ICON: Record<string, string> = { finder: 'calendar', push: 'push', search: 'search', lookup: 'link', credits: 'chart', system: 'settings' };
 const LABEL: Record<string, string> = { finder: 'finder run', push: 'push', search: 'search', lookup: 'lookup', credits: 'credits', system: 'system' };
+const ONE: Record<string, string> = { credits: 'credit change', system: 'system event' };
+const PLURAL: Record<string, string> = { finder: 'finder runs', push: 'pushes', search: 'searches', lookup: 'lookups', credits: 'credit changes', system: 'system events' };
 const BY: Record<string, string> = { client: 'by you', finder: 'scheduled', admin: 'by the agency', system: 'automatic' };
 
 /**
@@ -38,7 +40,7 @@ export default function Activity({ adminSlug, timezone, client }: { adminSlug?: 
     <>
       <Errors errors={err ? [err] : []} />
       <section className="card">
-        <ResultsHead total={data ? data.total : 0} noun={kind ? LABEL[kind] + (data && data.total === 1 ? '' : 's') : 'events'} summary={ref ? <>one finder <a onClick={() => go({ ref: '', page: '' })} style={{ cursor: 'pointer' }}>(show all)</a></> : undefined}>
+        <ResultsHead total={data ? data.total : 0} noun={data && data.total === 1 ? (kind ? ONE[kind] || LABEL[kind] : 'event') : (kind ? PLURAL[kind] || LABEL[kind] : 'events')} summary={ref ? <>one finder <ActLink onClick={() => go({ ref: '', page: '' })}>(show all)</ActLink></> : undefined}>
           <PerPage value={per} options={[10, 25, 50, 100]} onChange={(n) => go({ per: String(n), page: '' })} />
         </ResultsHead>
         <div className="sugg" style={{ margin: '0 0 14px' }}>

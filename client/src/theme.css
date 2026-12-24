@@ -16,7 +16,7 @@
   --text: #16142b;
   --text-2: #3d3a57;
   --text-3: #5b5876;
-  --muted: #7b7894;
+  --muted: #686582;
   --faint: #a7a4bd;
   /* the violet of the logo (brand/logo): #5c3ee8, with its lilac #9663fc as the second tone.
      The dark theme uses a lighter lilac of the same hue so links and labels stay readable. */
@@ -29,7 +29,7 @@
   --mint: #44c9a3;
   --mint-soft: #e4f7f1;
   --good: #1fb57b;
-  --good-text: #14805a;
+  --good-text: #117350;
   --good-soft: #e6f8f0;
   --bad: #ef5a5a;
   --bad-text: #b42318;
@@ -213,6 +213,7 @@ html[data-admin-theme="dark"] .admin-app {
   --text: #ecebfa; --text-2: #cfcde6; --text-3: #b3b0d0; --muted: #8f8cae; --faint: #67648a;
   --primary: #a17dff; --primary-2: #b99cff; --primary-soft: #281f5a; --primary-line: #48389a; --ring: rgba(161, 125, 255, 0.3);
   --mint: #6fe0bd; --mint-soft: #103125; --good-soft: #103125; --bad-soft: #35181c; --warn-soft: #332814; --warn-line: #6a4e14;
+  --good-text: #6fe0bd; --bad-text: #f59a9a; --warn-text: #ffc87a; --critical: #ff8a80; --faint: #8c89ad;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -12px rgba(0, 0, 0, 0.5);
   --canvas: radial-gradient(900px 520px at -10% -10%, #2a2360 0%, rgba(42, 35, 96, 0) 60%), radial-gradient(760px 480px at 108% 8%, #11362d 0%, rgba(17, 54, 45, 0) 60%), #15132a;
 }
@@ -221,13 +222,12 @@ html[data-admin-theme="dark"] .admin-app .pill.good { color: #6fe0bd; background
 html[data-admin-theme="dark"] .admin-app .pill.bad { color: #f59a9a; background: #35181c; border-color: transparent; }
 html[data-admin-theme="dark"] .admin-app .pill.blue, html[data-admin-theme="dark"] .admin-app .chips .ch, html[data-admin-theme="dark"] .admin-app .pill.high { color: #c9b9ff; background: #281f5a; border-color: transparent; }
 html[data-admin-theme="dark"] .admin-app .pill.hot { color: #ffc87a; background: #3a2a10; border-color: transparent; }
-html[data-admin-theme="dark"] .admin-app .chip, html[data-admin-theme="dark"] .admin-app .pill { background: var(--surface-2); color: var(--text-2); }
-html[data-admin-theme="dark"] .admin-app .pill.good, html[data-admin-theme="dark"] .admin-app .pill.bad, html[data-admin-theme="dark"] .admin-app .pill.blue, html[data-admin-theme="dark"] .admin-app .pill.high, html[data-admin-theme="dark"] .admin-app .pill.hot { background: revert-layer; }
+html[data-admin-theme="dark"] .admin-app .chip, html[data-admin-theme="dark"] .admin-app .pill:not(.good):not(.bad):not(.blue):not(.high):not(.hot) { background: var(--surface-2); color: var(--text-2); }
 html[data-admin-theme="dark"] .admin-app .ok { background: #103125; border-color: #1f5a44; color: #bfeedd; }
 html[data-admin-theme="dark"] .admin-app .err { background: #35181c; border-color: #6b2a2f; color: #f8c9c9; }
 html[data-admin-theme="dark"] .admin-app .ptabs button.on, html[data-admin-theme="dark"] .admin-app .tabs a.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-2); }
 html[data-admin-theme="dark"] .admin-app .btn.secondary { background: var(--surface-2); color: var(--text); border-color: var(--border-2); box-shadow: none; }
-html[data-admin-theme="dark"] .admin-app .btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #8a6bff, #5c3ee8); color: #fff; }
+html[data-admin-theme="dark"] .admin-app .btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #7355ee, #5c3ee8); color: #fff; }
 html[data-admin-theme="dark"] .admin-app tbody tr:hover td, html[data-admin-theme="dark"] .admin-app .rows tbody tr:hover td, html[data-admin-theme="dark"] .admin-app .clients tr:hover td { background: var(--surface-2); }
 html[data-admin-theme="dark"] .admin-app .rows tbody tr.sel td { background: var(--primary-soft); }
 html[data-admin-theme="dark"] .admin-app .kpi .tr { background: var(--surface-2); color: var(--text-2); }
@@ -443,9 +443,10 @@ html[data-admin-theme="dark"] .admin-app .dots-tip { background: #0d0c1c; box-sh
 /* ---- the people panel ---- */
 .drawer-wrap { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }
 .drawer-back { position: absolute; inset: 0; background: rgba(24, 18, 62, 0.34); backdrop-filter: blur(2px); animation: piq-fade 0.18s ease both; }
-.drawer { position: relative; display: flex; flex-direction: column; width: min(560px, 100vw); height: 100%; background: var(--surface); box-shadow: -18px 0 48px -18px rgba(31, 24, 76, 0.35); animation: piq-slide 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.drawer { position: relative; display: flex; flex-direction: column; width: min(560px, 100vw); height: 100%; background: var(--surface); box-shadow: -18px 0 48px -18px rgba(31, 24, 76, 0.35); animation: piq-drawer-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes piq-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes piq-slide { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* named apart from the progress bar's piq-slide (extra.css): two animations with one name broke the bar */
+@keyframes piq-drawer-in { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
 .drawer-h { display: flex; align-items: center; gap: 12px; padding: 18px 20px 16px; border-bottom: 1px solid var(--border); }
 .drawer-h .ic { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; color: var(--primary); background: var(--primary-soft); }
 .drawer-h .tt { flex: 1 1 auto; min-width: 0; }
@@ -575,3 +576,107 @@ html[data-admin-theme="dark"] .admin-app .piq-logo .on-dark { display: block; }
 .stages .pill.picked { color: var(--primary-2); border-color: var(--primary-line); }
 .ev-search .ev-icon, .tpl a:hover .i { color: var(--primary-2); }
 .busy-orb::before { background: conic-gradient(from 0deg, #5c3ee8, #9663fc, #44c9a3, #5c3ee8); }
+
+
+/* ==== QA pass, 25 Dec 2026. The ids in brackets are the findings in docs/prospectiq-ux-audit.md. ==== */
+
+/* [A-3] placeholders were 2.4:1; they now use the muted text colour (5.6:1 on white) */
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+
+/* [A-2] one clearly visible focus ring for everything reached by keyboard. Earlier rules set "outline: none"
+   and relied on a 20% halo that the button styles then overrode, so secondary and ghost buttons showed nothing. */
+a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible,
+.btn:focus-visible, .sel:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+.seg button:focus-visible, .dots-col:focus-visible, .sbar:focus-visible, .drawer-x:focus-visible, .choices button:focus-visible,
+.ptabs button:focus-visible, .tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* fields that sit inside a box of their own: the box carries the ring, the field inside stays plain */
+.chips input[type=text]:focus-visible, .ask-pill input[type=text]:focus-visible, .ask-box input[type=text]:focus-visible { outline: none; }
+.chips:focus-within, .ask-pill:focus-within, .ask-box:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* [A-1] link-styled controls that act on the page (see Act in components/ui.tsx) */
+a[role="button"] { cursor: pointer; }
+a[role="button"][aria-disabled="true"], .pager a[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+
+/* [R-1] on narrow screens a finder's buttons go under its details. The one-column rule in styles.css was
+   overridden by a later two-column rule, which squeezed the name to nothing on phones. */
+@media (max-width: 900px) {
+  .finder { grid-template-columns: minmax(0, 1fr); }
+  .finder .rowtools { justify-content: flex-start; }
+}
+
+/* [R-2] the admin side bar is a top bar from 900px down. It kept its full-screen height until 680px,
+   so a tablet opened on an empty panel, and its links ran off a phone screen. */
+@media (max-width: 900px) {
+  .admin-app .side { position: static; height: auto; margin: 10px; border-radius: 16px; gap: 8px 12px; }
+  .admin-app .side nav { flex-wrap: wrap; }
+  .admin-app .side .brand { padding-bottom: 6px; }
+  .side .side-foot { flex-wrap: wrap; }
+  .side .side-foot .btn, .side .side-foot .theme-toggle { width: auto; }
+  .admin-app .main { padding: 16px 14px 40px; }
+}
+/* [R-8] admin tiles keep a readable width instead of six across */
+.admin-app .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
+/* [R-3] the Scout prompt sits higher on phones */
+@media (max-width: 700px) {
+  .ask-stage { padding: 30px 16px 24px; }
+  .ask-stage h2 { font-size: 26px; }
+  .kpi.hero .v { font-size: 28px; }
+}
+
+/* [R-6] an iPhone zooms the page when a focused field is under 16px */
+@media (max-width: 700px) {
+  input[type=text], input[type=number], input[type=email], input[type=password], input[type=date], input[type=search], select, textarea, .chips input[type=text], .rail input, .range input { font-size: 16px; }
+}
+
+/* [D-1] the push bar lines up with the cards above it, and is shorter on phones */
+.pushbar { margin: 16px 0 0; }
+.pushbar .push-err { flex-basis: 100%; order: 5; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--bad-text); background: var(--bad-soft); }
+.drawer-f .push-err { flex-basis: 100%; order: 4; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--bad-text); background: var(--bad-soft); }
+@media (max-width: 700px) {
+  .pushbar { margin: 12px 0 0; padding: 10px 14px; }
+  .pushbar .cnt .det { display: none; }
+  .pushbar .btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* [R-4] wide tables scroll inside their card instead of pushing the page sideways */
+.xscroll { overflow-x: auto; max-width: 100%; }
+
+/* [W-4] the question a finder asks before it runs or is removed */
+.finder .confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--primary-soft); font-size: 13.5px; color: var(--text-2); }
+.finder .confirm.danger { background: var(--bad-soft); color: var(--bad-text); }
+.finder .confirm .q { margin-right: auto; }
+.finder .row-err { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--bad-text); background: var(--bad-soft); }
+
+/* [F-2] the wait card: a line that appears when a request is taking long */
+.busy-card .busy-long { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* notices that are warnings, not successes [F-6] */
+.warn.notice { font-size: 13.5px; }
+
+/* [W-2] the filter rail says why Search did nothing */
+.rail .rf .rf-need { margin: 0; font-size: 13px; color: var(--bad-text); }
+/* [F-1] a refused save, said inside the form it belongs to */
+.form-grid .row-err { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--bad-text); background: var(--bad-soft); }
+/* [W-4] the button that confirms a removal */
+.confirm .btn.danger { background: var(--bad, #d92d20); border-color: transparent; color: #fff; box-shadow: none; }
+.confirm .btn.danger:hover { filter: brightness(0.94); }
+
+/* [R-4] a wide table scrolls inside its card (no restyling, unlike .xscroll in two-column grids) */
+.tscroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+/* [A-4] the client's name is the link that opens it; the row click stays as a shortcut */
+table.clients .nm a { color: inherit; text-decoration: none; }
+table.clients .nm a:hover { text-decoration: underline; }
+
+/* [R-2] the admin fills the screen by cancelling the body's side padding; that padding is 16px, not 20px,
+   on narrow screens, which left the admin 4px wider than a phone. */
+@media (max-width: 680px) {
+  .admin-app { margin: 0 -16px -24px; }
+}
+/* [R-3] phones: the label above the Scout heading goes, so the prompt sits in the top half of the first screen */
+@media (max-width: 700px) {
+  .ask-stage .ask-kicker { display: none; }
+  .ask-stage p { font-size: 14px; }
+}
+/* [A-3] the "Agency" divider on the sign-in page was the faint colour (2.42:1) */
+.login-or { color: var(--muted); }

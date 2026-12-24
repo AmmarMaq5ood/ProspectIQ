@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, errText, fmtWhen } from '../api';
 import { Icon } from '../components/Icon';
 import { Errors } from '../components/ui';
@@ -57,12 +57,12 @@ export default function Admin() {
       )}
       <section className="card">
         {rows === null ? <p className="empty">Loading…</p> : rows.length === 0 ? <p className="empty">No clients yet. Click New client above.</p> : (
-          <table className="clients">
+          <div className="tscroll"><table className="clients">
             <thead><tr><th scope="col">Client</th><th scope="col">Launchpad</th><th scope="col">GPT</th><th scope="col">Research key</th><th scope="col" className="num">Finders</th><th scope="col">Created</th></tr></thead>
             <tbody>
               {rows.map((c) => (
                 <tr key={c.slug} onClick={() => nav(`/admin/clients/${c.slug}`)}>
-                  <td><span className="nm">{c.name}{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}{c.trial && <span style={{ marginLeft: 8 }}><TrialPill t={c.trial} /></span>}</span><span className="st">{c.slug}</span></td>
+                  <td><span className="nm"><Link to={`/admin/clients/${c.slug}`} onClick={(e) => e.stopPropagation()}>{c.name}</Link>{!c.enabled && <span className="pill bad" style={{ marginLeft: 8 }}>disabled</span>}{c.trial && <span style={{ marginLeft: 8 }}><TrialPill t={c.trial} /></span>}</span><span className="st">{c.slug}</span></td>
                   <td>{c.connected ? <span className="pill good">connected</span> : <span className="pill bad">not connected</span>}</td>
                   <td>{c.has_openai ? <span className="pill good">key set</span> : <span className="pill">built-in parser</span>}</td>
                   <td>{c.has_apollo ? <span className="pill good">key set</span> : <span className="pill bad">sample mode</span>}</td>
@@ -71,7 +71,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
       <p className="foot">Keys left blank on a client fall back to the agency keys in the server's .env. The Launchpad token and location are always per client.</p>

@@ -124,7 +124,7 @@ ${shareTags(page.slug ? { title: `${page.title} · ProspectIQ`, description: pag
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <title>${esc(page.title)} · ProspectIQ</title>
 <style>
-:root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #7b7894; --primary: #5c3ee8; --primary-soft: #efebff; --primary-line: #d5ccff; --accent: #5c3ee8; --code: #f3f1fb; }
+:root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #686582; --primary: #5c3ee8; --primary-soft: #efebff; --primary-line: #d5ccff; --accent: #5c3ee8; --code: #f3f1fb; }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #15132a; --page: #15132a; --surface: #1d1b36; --border: #2f2c52; --border-2: #3d3966; --text: #ecebfa; --text-2: #cfcde6; --muted: #8f8cae; --primary: #a17dff; --primary-soft: #281f5a; --primary-line: #48389a; --code: #242143; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.6 "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
@@ -200,7 +200,7 @@ article p.cap { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
 <body>
 <div class="wrap">
   <aside class="side">
-    <div class="brand"><picture><source srcset="${v.base}/logo/mark-dark.png" media="(prefers-color-scheme: dark)"><img class="bm" src="${v.base}/logo/mark.png" alt="" width="247" height="256"></picture><picture><source srcset="${v.base}/logo/word-dark.png" media="(prefers-color-scheme: dark)"><img class="bw" src="${v.base}/logo/word.png" alt="ProspectIQ" width="930" height="176"></picture> <span>Docs</span></div>
+    <div class="brand"><picture><source srcset="${v.base}/logo/mark-dark.png" media="(prefers-color-scheme: dark)"><img class="bm" src="${v.base}/logo/mark.png" alt="" width="104" height="108"></picture><picture><source srcset="${v.base}/logo/word-dark.png" media="(prefers-color-scheme: dark)"><img class="bw" src="${v.base}/logo/word.png" alt="ProspectIQ" width="380" height="72"></picture> <span>Docs</span></div>
     <nav class="pages" aria-label="Documentation">${nav}</nav>
     ${onPage}
     <div class="side-foot">

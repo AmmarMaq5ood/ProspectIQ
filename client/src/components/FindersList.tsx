@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api, errText, fmtWhen } from '../api';
 import { useApp } from '../App';
 import type { AutoPush, FinderView, PeoplePushed } from '../types';
@@ -13,7 +13,6 @@ interface RunResult { ok: boolean; text: string; pushed: { name: string; company
 export function FindersList({ refreshKey = 0, onChange }: { refreshKey?: number; onChange?: (n: number) => void }) {
   const { me } = useApp();
   const busy = useBusy();
-  const nav = useNavigate();
   const tz = me.client?.timezone || 'UTC';
   const [finders, setFinders] = useState<FinderView[] | null>(null);
   const [ap, setAp] = useState<AutoPush | null>(null);
@@ -24,15 +23,18 @@ export function FindersList({ refreshKey = 0, onChange }: { refreshKey?: number;
   const load = () => api<{ finders: FinderView[]; auto_push?: AutoPush; active_finders?: number }>('/finders').then((r) => { setFinders(r.finders); setAp(r.auto_push || null); setActive(r.active_finders ?? r.finders.filter((f) => f.enabled).length); onChange?.(r.finders.length); }).catch((e) => setErr(errText(e)));
   useEffect(() => { load(); }, [refreshKey]);
 
-  const act = async (what: string, fn: () => Promise<unknown>) => {
-    setErr('');
-    try { await fn(); await load(); } catch (e) { setErr(`${what}: ${errText(e)}`); }
+  /** The question open under a finder: "run it now?" or "remove it?". Asked in the page, naming the finder, because a browser dialog can be suppressed inside the Launchpad frame and never said which finder it meant. */
+  const [ask, setAsk] = useState<{ id: string; what: 'run' | 'remove' } | null>(null);
+  const [errAt, setErrAt] = useState('');
+  const act = async (what: string, id: string, fn: () => Promise<unknown>) => {
+    setErr(''); setErrAt('');
+    try { await fn(); await load(); } catch (e) { setErr(`${what} did not go through: ${errText(e)}`); setErrAt(id); }
   };
 
   if (finders === null) return <p className="empty">Loading…</p>;
   return (
     <>
-      {err && <Notice kind="err"><p>{err}</p></Notice>}
+      {err && !(finders || []).some((f) => f.id === errAt) && <Notice kind="err"><p>{err}</p></Notice>}
       {run && (
         <Notice kind={run.ok ? 'ok' : 'err'}>
           <p><strong>{run.text}</strong></p>
@@ -51,7 +53,7 @@ export function FindersList({ refreshKey = 0, onChange }: { refreshKey?: number;
       {ap && finders.length > 0 && <AutoPushMeter ap={ap} active={active} support={me.client?.support_email || ''} />}
       {finders.length === 0 ? (
         <EmptyState icon="calendar" title="No finders yet" text={<>Run a search on the Scout tab, then open <b>Make this a daily finder</b> under the results.</>}>
-          <a className="btn secondary sm" onClick={() => nav('/')}><Icon name="spark" />Go to Scout</a>
+          <Link className="btn secondary sm" to="/"><Icon name="spark" />Go to Scout</Link>
         </EmptyState>
       ) : (
         <div className="finders">
@@ -68,16 +70,33 @@ export function FindersList({ refreshKey = 0, onChange }: { refreshKey?: number;
                 </div>
                 {f.last_result && <div className="res"><Icon name="spark" />{f.last_result}</div>}
                 <div className="links">
-                  {f.q && <a onClick={() => nav(`/?q=${encodeURIComponent(f.q)}`)}>Open this search</a>}
-                  {me.client?.show_activity !== false && <a onClick={() => nav(`/activity?kind=finder&ref=${encodeURIComponent(f.id)}`)}>See its runs</a>}
+                  {f.q && <Link to={`/?q=${encodeURIComponent(f.q)}`}>Open this search</Link>}
+                  {me.client?.show_activity !== false && <Link to={`/activity?kind=finder&ref=${encodeURIComponent(f.id)}`}>See its runs</Link>}
                 </div>
               </div>
               <div className="rowtools" style={{ margin: 0 }}>
-                <button className="btn sm" type="button" onClick={() => act('Run', () => busy.run('Running the finder… searching, looking leads up and writing them into Launchpad', async () => { const r = await api<RunResult & { seen?: unknown }>(`/finders/${f.id}/run`, { body: {} }); setRun(r); }))}><Icon name="refresh" />Run now</button>
-                {me.client?.features.targeting !== false && <button className="btn secondary sm" type="button" title="Push only leads that meet every condition on the Targeting tab" onClick={() => act('ICP', () => api(`/finders/${f.id}/icp`, { body: {} }))}><Icon name="filter" />{f.icp_only ? 'ICP only: on' : 'ICP only: off'}</button>}
-                <button className="btn secondary sm" type="button" onClick={() => act('Toggle', () => api(`/finders/${f.id}/toggle`, { body: {} }))}>{f.enabled ? 'Pause' : 'Resume'}</button>
-                <button className="btn ghost sm danger" type="button" onClick={() => { if (confirm('Remove this finder?')) act('Remove', () => api(`/finders/${f.id}`, { method: 'DELETE' })); }}><Icon name="trash" />Remove</button>
+                <button className="btn sm" type="button" disabled={busy.active} aria-expanded={ask?.id === f.id && ask.what === 'run'} onClick={() => setAsk({ id: f.id, what: 'run' })}><Icon name="refresh" />Run now</button>
+                {me.client?.features.targeting !== false && <button className="btn secondary sm" type="button" title="Push only leads that meet every condition on the Targeting tab" onClick={() => act('ICP only', f.id, () => api(`/finders/${f.id}/icp`, { body: {} }))}><Icon name="filter" />{f.icp_only ? 'ICP only: on' : 'ICP only: off'}</button>}
+                <button className="btn secondary sm" type="button" onClick={() => act(f.enabled ? 'Pause' : 'Resume', f.id, () => api(`/finders/${f.id}/toggle`, { body: {} }))}>{f.enabled ? 'Pause' : 'Resume'}</button>
+                <button className="btn ghost sm danger" type="button" aria-expanded={ask?.id === f.id && ask.what === 'remove'} onClick={() => setAsk({ id: f.id, what: 'remove' })}><Icon name="trash" />Remove</button>
               </div>
+              {ask?.id === f.id && ask.what === 'run' && (
+                <div className="confirm" role="group" aria-label={`Run ${f.name} now`}>
+                  <span className="q">Run <b>{f.name}</b> now? {f.intent.kind === 'people'
+                    ? <>It adds up to {f.per_run} new {f.per_run === 1 ? 'lead' : 'leads'} to Launchpad and uses up to {f.per_run} lookup {f.per_run === 1 ? 'credit' : 'credits'}.</>
+                    : <>It adds up to {f.per_run} new {f.per_run === 1 ? 'company' : 'companies'} to Launchpad. No lookup credits are used.</>}</span>
+                  <button className="btn sm" type="button" autoFocus disabled={busy.active} onClick={() => { setAsk(null); act('Run', f.id, () => busy.run('Running the finder… searching, looking leads up and writing them into Launchpad', async () => { const r = await api<RunResult & { seen?: unknown }>(`/finders/${f.id}/run`, { body: {} }); setRun(r); })); }}><Icon name="refresh" />Yes, run it</button>
+                  <button className="btn secondary sm" type="button" onClick={() => setAsk(null)}>Cancel</button>
+                </div>
+              )}
+              {ask?.id === f.id && ask.what === 'remove' && (
+                <div className="confirm danger" role="group" aria-label={`Remove ${f.name}`}>
+                  <span className="q">Remove <b>{f.name}</b>? It stops running for good. Leads it already added stay in Launchpad.</span>
+                  <button className="btn sm danger" type="button" autoFocus onClick={() => { setAsk(null); act('Remove', f.id, () => api(`/finders/${f.id}`, { method: 'DELETE' })); }}><Icon name="trash" />Remove finder</button>
+                  <button className="btn secondary sm" type="button" onClick={() => setAsk(null)}>Keep it</button>
+                </div>
+              )}
+              {err && errAt === f.id && <p className="row-err" role="alert">{err}</p>}
             </div>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { lpContactHref, nf, peopleAtHref } from '../api';
 import { keptAge } from '../keep';
@@ -9,8 +9,21 @@ import { Num } from './Motion';
 
 /* ---- small shared pieces ---- */
 
-export function Notice({ kind, children }: { kind: 'ok' | 'err'; children: ReactNode }) {
-  return <div className={kind} role={kind === 'err' ? 'alert' : 'status'}>{children}</div>;
+export function Notice({ kind, children }: { kind: 'ok' | 'err' | 'warn'; children: ReactNode }) {
+  return <div className={kind === 'warn' ? 'warn notice' : kind} role={kind === 'err' ? 'alert' : 'status'}>{children}</div>;
+}
+
+/**
+ * A link-styled control that does something on the page (next page, clear, pick). It is in the tab order,
+ * announced as a button, and works with Enter and Space; a bare <a onClick> is none of those.
+ * For going to another address use <Link> instead.
+ */
+export function Act({ onClick, disabled, className, title, label, children }: { onClick: () => void; disabled?: boolean; className?: string; title?: string; label?: string; children: ReactNode }) {
+  const run = (e: MouseEvent | KeyboardEvent) => { e.preventDefault(); if (!disabled) onClick(); };
+  return (
+    <a href="#" role="button" className={className} title={title} aria-label={label} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : 0}
+      onClick={run} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Spacebar') run(e); }}>{children}</a>
+  );
 }
 
 export function Errors({ errors }: { errors: string[] }) {
@@ -32,9 +45,9 @@ export function Pager({ res, onPage }: { res: SearchResult<unknown>; onPage: (p:
     <div className="pager">
       <span>{res.total ? `${nf(from)}–${nf(to)} of ${nf(res.total)}` : 'No results'}</span>
       <span className="sp">
-        <a className={`btn secondary sm${page <= 1 ? ' dis' : ''}`} onClick={() => onPage(page - 1)}>Previous</a>
+        <Act className="btn secondary sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Act>
         <span style={{ margin: '0 6px' }}>Page {page} of {nf(pages)}</span>
-        <a className={`btn secondary sm${page >= pages ? ' dis' : ''}`} onClick={() => onPage(page + 1)}>Next</a>
+        <Act className="btn secondary sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Act>
       </span>
     </div>
   );
@@ -49,8 +62,13 @@ export function PerPage({ value, options, onChange }: { value: number; options: 
 }
 
 export function Group({ label, count, open, children }: { label: string; count: number; open?: boolean; children: ReactNode }) {
+  // Open when it starts with a value, and whenever one arrives; after that only the user closes it.
+  // (Tying "open" to the count closed the group under the pointer when its last value was removed.)
+  const [isOpen, setIsOpen] = useState(!!open || count > 0);
+  const has = count > 0;
+  useEffect(() => { if (has) setIsOpen(true); }, [has]);
   return (
-    <details className="fg" open={open || count > 0}>
+    <details className="fg" open={isOpen} onToggle={(e) => setIsOpen(e.currentTarget.open)}>
       <summary>{label}{count > 0 && <span className="cnt">{count}</span>}</summary>
       <div className="fb">{children}</div>
     </details>
@@ -108,8 +126,35 @@ export function LpFilter({ n, hide, onChange }: { n: number; hide: boolean; onCh
 
 /* ---- "Pushed to Launchpad" ---- */
 
-export function PushedPeople({ data }: { data: PeoplePushed }) {
+/** A push or a save that was refused, said where the click happened (the bar at the bottom), not at the top of the page. */
+export function PushError({ text }: { text: string }) {
+  return text ? <p className="push-err" role="alert">{text} Your ticks are still in place.</p> : null;
+}
+
+/** Why the Push button is off when the account has no Launchpad connection: before this the click went through and came back with nothing written. */
+export function NoLaunchpad() {
+  return <span className="warn">Launchpad is not connected for this account yet, so nothing can be pushed. Ask your Launchpad team to connect it.</span>;
+}
+
+/** What could not be pushed, as its own red notice, so it is never read as part of a success. */
+function PushProblems({ errors, none }: { errors: string[]; none: boolean }) {
+  if (!errors.length && !none) return null;
   return (
+    <Notice kind="err">
+      <p><strong>{none ? 'Nothing was pushed to Launchpad.' : `${errors.length === 1 ? 'One problem' : `${errors.length} problems`} during the push:`}</strong></p>
+      {errors.map((e, i) => <p key={i}>{e}</p>)}
+      {none && !errors.length && <p>Launchpad did not accept any of the ticked rows. Try again in a moment.</p>}
+      {none && <p>Your ticks are still in place, so you can try again once this is sorted out.</p>}
+    </Notice>
+  );
+}
+
+export function PushedPeople({ data }: { data: PeoplePushed }) {
+  const made = data.results.length;
+  if (!made) return <PushProblems errors={data.errors} none />;
+  return (
+    <>
+    <PushProblems errors={data.errors} none={false} />
     <Notice kind="ok">
       <p><strong>Pushed to Launchpad.</strong> Each record opens in a new tab:</p>
       <ul className="items">
@@ -131,15 +176,21 @@ export function PushedPeople({ data }: { data: PeoplePushed }) {
           ];
         })}
       </ul>
-      {data.errors.length > 0 && data.errors.map((e, i) => <p key={i}>{e}</p>)}
       {typeof data.credits_left === 'number' && <p>{data.credits_spent ? `${data.credits_spent} credit${data.credits_spent === 1 ? '' : 's'} used` : 'No credits used'} · {nf(data.credits_left)} left.</p>}
       <p>{data.bd ? <>Next: <a href={data.bd} target="_blank" rel="noopener">open the pipeline in Launchpad</a>, or keep searching.</> : 'Keep searching, or open the pipeline in Launchpad.'}</p>
     </Notice>
+    </>
   );
 }
 
+/** True when a push answer wrote at least one record: the pages clear the ticks only then. */
+export const pushedAny = (data: { results: unknown[] } | null | undefined): boolean => !!data && data.results.length > 0;
+
 export function PushedCompanies({ data }: { data: CompaniesPushed }) {
+  if (!data.results.length) return <PushProblems errors={data.errors} none />;
   return (
+    <>
+    <PushProblems errors={data.errors} none={false} />
     <Notice kind="ok">
       <p><strong>Pushed to Launchpad.</strong> Company records, each opens in a new tab:</p>
       <ul className="items">
@@ -150,8 +201,8 @@ export function PushedCompanies({ data }: { data: CompaniesPushed }) {
           </li>
         ))}
       </ul>
-      {data.errors.map((e, i) => <p key={i}>{e}</p>)}
     </Notice>
+    </>
   );
 }
 

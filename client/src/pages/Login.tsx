@@ -10,7 +10,8 @@ export default function Login() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const adminFirst = params.get('admin') === '1';
-  const [key, setKey] = useState('');
+  // Not named setKey: that shadowed the imported setKey, so a pasted key was never stored for the next request.
+  const [typed, setTyped] = useState('');
   const [adminKey, setAdminKey] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,18 +44,18 @@ export default function Login() {
         <h2>Sign in</h2>
         <p className="sub">Clients open ProspectIQ from their Launchpad menu and are signed in on the way. Paste the access key here to open it directly.</p>
         {err && <div className="err" role="alert"><p>{err}</p></div>}
-        <form onSubmit={(e) => go(e, '/auth/key', { key }, '/')} className="login-form">
+        <form onSubmit={(e) => go(e, '/auth/key', { key: typed.trim() }, '/')} className="login-form">
           <label className="f" htmlFor="ak">Client access key</label>
           <div className="search-row">
-            <input type="text" id="ak" value={key} onChange={(e) => setKey(e.target.value)} placeholder="the key from the client's menu link" autoComplete="off" autoFocus={!adminFirst} />
-            <button className="btn" type="submit" disabled={busy || !key.trim()}><Icon name="arrow-right" />Open</button>
+            <input type="text" id="ak" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="the key from the client's menu link" autoComplete="off" autoFocus={!adminFirst} />
+            <button className="btn" type="submit" disabled={busy || !typed.trim()}><Icon name="arrow-right" />Open</button>
           </div>
         </form>
         <div className="login-or">Agency</div>
         <form onSubmit={(e) => go(e, '/auth/admin', { key: adminKey }, '/admin')} className="login-form">
           <label className="f" htmlFor="adk">Admin key</label>
           <div className="search-row">
-            <input type="password" id="adk" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="ADMIN_KEY from the server's .env" autoComplete="current-password" autoFocus={adminFirst} />
+            <input type="password" id="adk" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="the agency's admin key" autoComplete="current-password" autoFocus={adminFirst} />
             <button className="btn secondary" type="submit" disabled={busy || !adminKey.trim()}><Icon name="key" />Admin</button>
           </div>
         </form>

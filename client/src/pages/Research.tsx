@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api, cap, errText, fullName, hq, markPushedRows, money, nf, outOfCredits, hue, initials } from '../api';
 import { useApp } from '../App';
 import { useBusy } from '../components/Busy';
 import { Chips } from '../components/Chips';
 import { Icon } from '../components/Icon';
 import { usePeopleAt } from '../components/PeopleAt';
-import { CardHead, Checks, Errors, Field, Group, Help, IcpPill, InLp, Kept, Pager, PerPage, PushCount, PushedCompanies, PushedPeople, Range, ResultsHead, SelectBar, Criteria } from '../components/ui';
+import { Act, CardHead, Checks, Field, Group, Help, IcpPill, InLp, Kept, Pager, PerPage, PushCount, PushedCompanies, PushedPeople, Range, ResultsHead, SelectBar, Criteria, NoLaunchpad, PushError, pushedAny, Notice } from '../components/ui';
 import { keepDrop, keepGet, keepKey, keepPut } from '../keep';
 import { roleFromTitle } from '../roles';
 import { filtersToQuery } from './Scout';
@@ -132,7 +132,12 @@ export default function Research({ mode }: { mode: Mode }) {
   const railStart = active ? filters : (keepGet<Filters>(draftKey)?.v || filters);
   const clearAll = () => { keepDrop(draftKey); setRailN((n) => n + 1); setParams({}); };
 
-  const search = (f: Filters, over: Record<string, string> = {}) => setParams(new URLSearchParams(filtersToQuery({ ...f }) + (Object.keys(over).length ? `&${new URLSearchParams(over)}` : '')));
+  const search = (f: Filters, over: Record<string, string> = {}) => {
+    const next = new URLSearchParams(filtersToQuery({ ...f }) + (Object.keys(over).length ? `&${new URLSearchParams(over)}` : ''));
+    // The same search again, with nothing on screen (it failed or was stopped): the address does not change, so run it by hand.
+    if (next.toString() === params.toString() && !res) { refresh(); return; }
+    setParams(next);
+  };
 
   const allRows = res?.rows || [];
   const inLp = (r: Person | Org) => people && !!(r as Person).in_lp;
@@ -146,22 +151,25 @@ export default function Research({ mode }: { mode: Mode }) {
   const pick = (m: 'all' | 'none' | 'email' | 'new' | 'icp') => setPicks(new Set(rows.filter((r) => m === 'all' || (m === 'email' && withEmail(r)) || (m === 'new' && !inLp(r)) || (m === 'icp' && icp[r.id]?.level === 'icp')).map((r) => r.id)));
   const toggle = (id: string, on: boolean) => setPicks((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
 
+  const [pushErr, setPushErr] = useState('');
+  const noLp = !me.sample && !c.has_launchpad;
   const push = async () => {
-    setErr('');
+    setErr(''); setPushErr('');
     try {
+      let any = false;
       if (people) {
         const r = await busy.run('Pushing to Launchpad… looking each person up, then creating the records', () => api<PeoplePushed>('/push/people', { body: { picks: [...picks], people: rows, roles } }));
-        setPushed({ people: r });
+        setPushed({ people: r }); any = pushedAny(r);
         setRes((x) => (x ? { ...x, rows: markPushedRows(x.rows, r) } : x));
       } else {
         const r = await busy.run('Pushing to Launchpad… creating the company records', () => api<CompaniesPushed>('/push/companies', { body: { picks: [...picks], companies: rows } }));
-        setPushed({ companies: r });
+        setPushed({ companies: r }); any = pushedAny(r);
       }
-      setPicks(new Set());
+      if (any) setPicks(new Set());
       await reload();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      setErr(errText(e));
+      setPushErr(errText(e));
     }
   };
 
@@ -188,7 +196,7 @@ export default function Research({ mode }: { mode: Mode }) {
     <>
       {pushed?.people && <PushedPeople data={pushed.people} />}
       {pushed?.companies && <PushedCompanies data={pushed.companies} />}
-      <Errors errors={err ? [err] : []} />
+      {err && <Notice kind="err"><p>{err}</p>{active && <p><button className="btn secondary sm" type="button" onClick={refresh} disabled={busy.active}><Icon name="refresh" />Try again</button></p>}</Notice>}
       <div className="rs">
         <Rail key={`${params.toString()}|${railN}`} mode={mode} initial={railStart} suggestions={mode === 'industries' ? inds : inds.slice(0, 6)} onSearch={(f) => search(f, { pp: String(pp) })} onClear={clearAll} onDraft={(f) => keepPut(draftKey, f)} />
         <section className="results">
@@ -201,7 +209,7 @@ export default function Research({ mode }: { mode: Mode }) {
                   : 'Start from what an industry makes (industry keywords), add where and how big, and see the companies in it with a size and headquarters breakdown. Then find the buyers at them in one click.'} />
               <span className="f">Start from an example</span>
               <div className="sugg" style={{ marginTop: 4 }}>
-                {presets.map((p) => <a className="btn secondary sm" key={p.label} onClick={() => search({ ...emptyFilters(), ...p.f })}>{p.label}</a>)}
+                {presets.map((p) => <Act className="btn secondary sm" key={p.label} onClick={() => search({ ...emptyFilters(), ...p.f })}>{p.label}</Act>)}
               </div>
             </div>
           ) : (
@@ -215,7 +223,7 @@ export default function Research({ mode }: { mode: Mode }) {
                 <Criteria groups={critGroups} />
                 {mode === 'industries' && rows.length > 0 && (
                   <div className="rowtools">
-                    <a className="btn secondary sm" onClick={() => nav(`/people?${filtersToQuery({ oids: rows.map((r) => r.id), sen: ['vp', 'head', 'director', 'manager'], dep: ['master_operations', 'supply_chain', 'logistics', 'quality_management'] })}`)}><Icon name="people" />Find buyers at these {rows.length} companies</a>
+                    <Link className="btn secondary sm" to={`/people?${filtersToQuery({ oids: rows.map((r) => r.id), sen: ['vp', 'head', 'director', 'manager'], dep: ['master_operations', 'supply_chain', 'logistics', 'quality_management'] })}`}><Icon name="people" />Find buyers at these {rows.length} companies</Link>
                     <span className="hint">Operations, supply chain, logistics and quality, manager and up. Change anything on the People tab.</span>
                   </div>
                 )}
@@ -230,7 +238,9 @@ export default function Research({ mode }: { mode: Mode }) {
                 {me.sample && <span className="hint">Sample mode: pushing is off.</span>}
                 {people && left <= 0 && <span className="warn">{outOfCredits(c)}</span>}
                 {!me.sample && people && left > 0 && nEmail > left && <span className="warn">Only {nf(left)} credits left this month: untick {nEmail - left}.</span>}
-                <button className="btn" type="button" onClick={push} disabled={me.sample || nSel === 0 || blocked}><Icon name="push" />Push to Launchpad</button>
+                {noLp && <NoLaunchpad />}
+                <button className="btn" type="button" onClick={push} disabled={me.sample || noLp || nSel === 0 || blocked || busy.active}><Icon name="push" />Push to Launchpad</button>
+                <PushError text={pushErr} />
               </div>
             </>
           )}
@@ -250,14 +260,15 @@ function Rail({ mode, initial, suggestions, onSearch, onClear, onDraft }: { mode
   const { options } = useApp();
   const people = mode === 'people';
   const [f, setF] = useState<Filters>(initial);
-  useEffect(() => { onDraft(f); }, [f]);
+  const [empty, setEmpty] = useState(false);
+  useEffect(() => { onDraft(f); setEmpty(false); }, [f]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
   return (
-    <form className="card rail" onSubmit={(e) => { e.preventDefault(); onSearch(f); }}>
-      <div className="rh"><h2><Icon name="filter" />Filters</h2><a onClick={onClear} style={{ cursor: 'pointer' }}>Clear all</a></div>
+    <form className="card rail" onSubmit={(e) => { e.preventDefault(); if (!filtersToQuery({ ...f, similar: true })) { setEmpty(true); return; } onSearch(f); }}>
+      <div className="rh"><h2><Icon name="filter" />Filters</h2><Act onClick={onClear}>Clear all</Act></div>
       {f.oids.length > 0 && (
         <div className="fb" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
-          <span className="pill blue">Limited to {f.oids.length} companies from your industry search</span> <a className="hint" onClick={() => set('oids', [])} style={{ cursor: 'pointer' }}>remove</a>
+          <span className="pill blue">Limited to {f.oids.length} companies from your industry search</span> <Act className="hint" onClick={() => set('oids', [])}>remove</Act>
         </div>
       )}
       {people && (
@@ -304,7 +315,10 @@ function Rail({ mode, initial, suggestions, onSearch, onClear, onDraft }: { mode
           </Group>
         </>
       )}
-      <div className="rf"><button className="btn" type="submit"><Icon name="search" />Search</button></div>
+      <div className="rf">
+        <button className="btn" type="submit"><Icon name="search" />Search</button>
+        {empty && <p className="rf-need" role="alert">Add at least one filter above, then search.</p>}
+      </div>
     </form>
   );
 }

@@ -63,6 +63,8 @@ Under company results, **Search Google Maps for …** carries the same request t
 
 Tick the people you want and press **Push to Launchpad**. The bar above the button shows how many you picked and how many credits the push can use. ProspectIQ looks each person up for the full name, LinkedIn and work email, then creates the records.
 
+When the push is done, a green notice lists what was created, each record opening in Launchpad. If nothing could be written, the notice is red and gives the reason, and your ticks stay in place so you can push again. If some leads went in and others did not, the two are listed separately.
+
 What lands in Launchpad for each company:
 
 - The **company record**.
@@ -91,6 +93,7 @@ Type the company's name or its website address. ProspectIQ returns the company, 
 *A name that fits several companies. Pick one and its people come back.*
 
 - The lookup stays as you left it when you change tabs, the note and message you edited included.
+- Findings you type under **More options** (import records, for example) go with the company you look up next, into its description and note. They are cleared when you look up a different company, so one company's findings never land on another.
 
 ## Local businesses
 
@@ -111,7 +114,7 @@ A finder is a saved search that runs on its own.
 3. Leave **Notify** on to get a message when new leads land. Your Launchpad team sets whether that is SMS, WhatsApp or email.
 4. Press **Save as a daily finder**.
 
-The **Daily finders** tab lists them. **Run now** pulls today's batch immediately. Each finder can be paused or removed.
+The **Daily finders** tab lists them. **Run now** pulls today's batch immediately: it first shows how many leads it can add and how many lookup credits it can use, and runs when you confirm. Each finder can be paused or removed; Remove also asks first, naming the finder.
 
 ![The Daily finders tab, with the day's automatic-push count and one finder running on weekdays](img/finders.png)
 *The Daily finders tab, with the day's automatic-push count and one finder running on weekdays.*

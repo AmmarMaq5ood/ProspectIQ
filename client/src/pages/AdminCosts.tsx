@@ -55,10 +55,10 @@ export default function AdminCosts() {
           series={[{ key: 'gpt', label: 'GPT', color: 'violet' }, { key: 'research', label: priced ? 'Research credits' : 'Research credits (not priced)', color: 'mint' }, { key: 'waterfall', label: 'Email waterfall', color: 'amber' }, ...(d.months.some((m) => m.maps > 0) ? [{ key: 'maps', label: 'Google Maps', color: 'rose' as const }] : [])]}
           data={d.months.map((m) => ({ label: m.label, parts: { gpt: m.gpt, research: m.research, waterfall: m.waterfall, maps: m.maps }, total: m.total, note: `${nf(m.credits)} credits · ${nf(m.gpt_calls)} GPT calls` }))} />
         <details className="tbl"><summary>Table</summary>
-          <table>
+          <div className="tscroll"><table>
             <thead><tr><th scope="col">Month</th><th scope="col" className="num">Searches</th><th scope="col" className="num">Lookups</th><th scope="col" className="num">Credits</th><th scope="col" className="num">GPT calls</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">GPT</th><th scope="col" className="num">Research</th><th scope="col" className="num">Waterfall</th><th scope="col" className="num">Maps</th><th scope="col" className="num">Total</th></tr></thead>
             <tbody>{[...d.months].reverse().map((m) => <tr key={m.month}><td>{m.label}</td><Cells l={m} priced={priced} /></tr>)}</tbody>
-          </table>
+          </table></div>
         </details>
       </section>
 
@@ -115,10 +115,10 @@ export default function AdminCosts() {
           <h2>GPT by model · {d.label}</h2>
           <p className="sub">Prices per million tokens are set on the server; a model without one shows calls and tokens only.</p>
           {d.models.length ? (
-            <table>
+            <div className="tscroll"><table>
               <thead><tr><th scope="col">Model</th><th scope="col" className="num">Calls</th><th scope="col" className="num">Tokens in</th><th scope="col" className="num">Tokens out</th><th scope="col" className="num">Cost</th></tr></thead>
               <tbody>{d.models.map((m) => <tr key={m.model}><td>{m.model}</td><td className="num">{nf(m.calls)}</td><td className="num">{fmtN(m.in)}</td><td className="num">{fmtN(m.out)}</td><td className="num">{m.known ? usd(m.cost) : <span className="status">no price set</span>}</td></tr>)}</tbody>
-            </table>
+            </table></div>
           ) : <p className="empty">No GPT calls in {d.label}.</p>}
           {t.errors > 0 && <p className="hint" style={{ marginTop: 10 }}>{nf(t.errors)} failed call{t.errors === 1 ? '' : 's'} this month are counted but cost nothing.</p>}
         </div>

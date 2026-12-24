@@ -133,7 +133,10 @@ export const localHref = (what: string, where: string) => `/local?what=${encodeU
 export const lpContactHref = (c: { launchpad_app: string; location_id: string }, id: string) => (c.launchpad_app && c.location_id && id ? `${c.launchpad_app.replace(/\/$/, '')}/v2/location/${encodeURIComponent(c.location_id)}/contacts/detail/${encodeURIComponent(id)}` : '');
 
 /** The out-of-credits message, with the reset date and who to email. */
-export function outOfCredits(c: { credits: { monthly: number; resets_label: string }; support_email: string }): string {
+export function outOfCredits(c: { credits: { monthly: number; resets_label: string; trial?: boolean; total?: number }; support_email: string }): string {
+  const ask = c.support_email ? `email ${c.support_email}` : 'contact your Launchpad team';
+  // On a free trial nothing resets next month, so the monthly sentence would be untrue.
+  if (c.credits.trial) return `You have used all ${nf(c.credits.total ?? 0)} credits of your free trial. To keep finding leads, ${ask} about a plan.`;
   return `You are out of credits. Your ${nf(c.credits.monthly)} monthly credits reset on ${c.credits.resets_label}.${c.support_email ? ` To upgrade your plan, email ${c.support_email}.` : ' Contact your Launchpad team to upgrade your plan.'}`;
 }
 

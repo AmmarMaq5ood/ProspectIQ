@@ -103,24 +103,24 @@ export default function Usage({ adminSlug, timezone }: { adminSlug?: string; tim
           <h2>By feature</h2>
           <p className="sub">Where the calls came from.</p>
           {Object.keys(s.by_ctx).length ? (
-            <table>
+            <div className="tscroll"><table>
               <thead><tr><th scope="col">Feature</th><th scope="col" className="num">Searches</th><th scope="col" className="num">Lookups</th><th scope="col" className="num">Credits</th><th scope="col" className="num">GPT calls</th><th scope="col" className="num">Tokens</th>{showCost && <th scope="col" className="num">GPT cost</th>}</tr></thead>
               <tbody>
                 {Object.entries(s.by_ctx).map(([k, v]) => <tr key={k}><td>{ctxLabel(k)}</td><td className="num">{nf(v.searches)}</td><td className="num">{nf(v.lookups)}</td><td className="num">{nf(v.credits)}</td><td className="num">{nf(v.gpt_calls)}</td><td className="num">{fmtN(v.tokens)}</td>{showCost && <td className="num">{v.gpt_calls ? usd(v.cost) : '—'}</td>}</tr>)}
               </tbody>
-            </table>
+            </table></div>
           ) : <p className="empty">Nothing logged in this period.</p>}
         </div>
         <div className="card">
           <h2>GPT by model</h2>
           <p className="sub">{showCost ? 'Prices per million tokens are set on the server.' : 'Requests read and fit lines written, by model.'}</p>
           {Object.keys(s.by_model).length ? (
-            <table>
+            <div className="tscroll"><table>
               <thead><tr><th scope="col">Model</th><th scope="col" className="num">Calls</th><th scope="col" className="num">Tokens in</th><th scope="col" className="num">Tokens out</th>{showCost && <th scope="col" className="num">Cost</th>}</tr></thead>
               <tbody>
                 {Object.entries(s.by_model).map(([m, v]) => <tr key={m}><td>{m}</td><td className="num">{nf(v.calls)}</td><td className="num">{nf(v.in)}</td><td className="num">{nf(v.out)}</td>{showCost && <td className="num">{v.known ? usd(v.cost) : <span className="status">no price set</span>}</td>}</tr>)}
               </tbody>
-            </table>
+            </table></div>
           ) : <p className="empty">No GPT calls in this period.</p>}
           <h2 style={{ marginTop: 18 }}>Research calls by endpoint</h2>
           {Object.keys(s.by_ep).length ? <Bars rows={Object.entries(s.by_ep).slice(0, 8)} cls="c-single" /> : <p className="empty">No research calls in this period.</p>}
@@ -133,12 +133,12 @@ export default function Usage({ adminSlug, timezone }: { adminSlug?: string; tim
             <h2>Research plan limits today</h2>
             <p className="sub">Straight from the research service: calls allowed and used per day, hour and minute for the endpoints this app uses.</p>
             {plan.length ? (
-              <table>
+              <div className="tscroll"><table>
                 <thead><tr><th scope="col">Endpoint</th><th scope="col" className="num">Today</th><th scope="col" className="num">This hour</th><th scope="col" className="num">This minute</th></tr></thead>
                 <tbody>
                   {plan.map((p) => <tr key={p.label}><td>{p.label}</td>{(['day', 'hour', 'minute'] as const).map((w) => <td className="num" key={w}>{p[w] ? `${nf(p[w]!.consumed)} / ${nf(p[w]!.limit)}` : '—'}</td>)}</tr>)}
                 </tbody>
-              </table>
+              </table></div>
             ) : <p className="empty">{me.sample ? 'Not fetched in sample mode.' : 'Not available: no research key, or the service did not answer.'}</p>}
           </div>
         )}
@@ -147,7 +147,7 @@ export default function Usage({ adminSlug, timezone }: { adminSlug?: string; tim
           <p className="sub">Newest first, up to 60.</p>
           {s.recent.length ? (
             <div className="scroll">
-              <table>
+              <div className="tscroll"><table>
                 <thead><tr><th scope="col">When</th><th scope="col">Service</th><th scope="col">Call</th><th scope="col">Feature</th><th scope="col" className="num">Credits / tokens</th><th scope="col" className="num">ms</th><th scope="col">Result</th></tr></thead>
                 <tbody>
                   {s.recent.map((r, i) => (
@@ -162,7 +162,7 @@ export default function Usage({ adminSlug, timezone }: { adminSlug?: string; tim
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           ) : <p className="empty">Nothing logged yet. Calls are recorded from the moment the app is installed.</p>}
         </div>

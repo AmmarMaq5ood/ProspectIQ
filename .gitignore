@@ -6,3 +6,7 @@ data/
 .DS_Store
 Thumbs.db
 data-*/
+
+# the QA scripts read a live access key from this file when run against the live site; it must never be committed
+tools/qa/live-key.txt
+tools/qa/out/

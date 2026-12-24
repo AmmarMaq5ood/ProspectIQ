@@ -49,6 +49,9 @@ site.use('/api', (err: Error & { status?: number }, _req: express.Request, res: 
 });
 
 if (fs.existsSync(clientDist)) {
+  // Files under /assets carry a hash of their contents in the name, so a given address never changes:
+  // browsers may keep them for a year. Everything else (logo, favicon, share image) keeps the one-hour rule.
+  site.use('/assets', express.static(path.join(clientDist, 'assets'), { index: false, maxAge: '365d', immutable: true, fallthrough: false }));
   site.use(express.static(clientDist, { index: false, maxAge: '1h' }));
   // The shell is sent with the link-preview tags filled in, so a pasted link shows the name, a line and the image.
   const shellFile = path.join(clientDist, 'index.html');

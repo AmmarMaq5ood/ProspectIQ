@@ -5,7 +5,7 @@ import { useApp } from '../App';
 import { useBusy } from '../components/Busy';
 import { Chips } from '../components/Chips';
 import { Icon } from '../components/Icon';
-import { CardHead, Checks, EmptyState, Errors, InLp, Kept, LpLink, Notice, PushCount, SelectBar } from '../components/ui';
+import { CardHead, Checks, EmptyState, Errors, InLp, Kept, LpLink, Notice, PushCount, SelectBar, NoLaunchpad, PushError, pushedAny } from '../components/ui';
 import { keepDrop, keepGet, keepKey, keepPut } from '../keep';
 import { sizeBucket } from './Research';
 import type { Org, PeoplePushed, Person } from '../types';
@@ -17,7 +17,8 @@ type Answer = LookupRes | Choices;
 const isChoices = (a: Answer): a is Choices => Array.isArray((a as Choices).candidates);
 
 const SIX = ['owner', 'c_suite', 'vp', 'head', 'director', 'manager'];
-interface Opts { pp: number; sen: string[]; titles: string[]; imports: string; open: boolean }
+/** `imports` are findings typed for one company; `importsFor` is the company they were last sent with ('' while they are freshly typed). */
+interface Opts { pp: number; sen: string[]; titles: string[]; imports: string; importsFor?: string; open: boolean }
 /** One lookup as it was left: the company, its people, what was ticked, the edited note and message. */
 interface Snap { r: LookupRes | null; choices: Org[] | null; picks: string[]; roles: Record<string, string>; note: string; message: string; pushed: PeoplePushed | null; scroll?: number }
 
@@ -67,7 +68,10 @@ export default function Lookup() {
     }
     setPushed(null);
     let live = true;
-    busy.run('Looking the company up… hang tight', () => api<Answer>('/lookup', { body: { q, pp: opts.pp, sen: opts.sen, titles: opts.titles, imports: opts.imports } }))
+    const mine = opts.imports && (!opts.importsFor || opts.importsFor === q.toLowerCase()) ? opts.imports : '';
+    if (mine) setOpts((o) => ({ ...o, importsFor: q.toLowerCase() }));
+    else if (opts.imports) setOpts((o) => ({ ...o, imports: '', importsFor: '' }));
+    busy.run('Looking the company up… hang tight', () => api<Answer>('/lookup', { body: { q, pp: opts.pp, sen: opts.sen, titles: opts.titles, imports: mine } }))
       .then((x) => {
         if (!live) return;
         loaded.current = key;
@@ -97,6 +101,8 @@ export default function Lookup() {
     if (!t) return;
     // Searching the company that is already showing runs it again, with the options as they are now.
     if (t.toLowerCase() === q.toLowerCase()) { refresh(); return; }
+    // Findings that already went with another company do not follow to this one: they used to be written into the next company's record.
+    if (opts.imports && opts.importsFor && opts.importsFor !== t.toLowerCase()) setOpts((o) => ({ ...o, imports: '', importsFor: '' }));
     setParams({ q: t });
   };
 
@@ -107,17 +113,20 @@ export default function Lookup() {
   const blocked = left <= 0 || nEmail > left;
   const pick = (m: 'all' | 'none' | 'email') => r && setPicks(new Set(r.people.filter((p) => m === 'all' || (m === 'email' && withEmail(p))).map((p) => p.id)));
 
+  const [pushErr, setPushErr] = useState('');
+  const noLp = !me.sample && !c.has_launchpad;
   const push = async () => {
     if (!r) return;
-    setErr('');
+    setErr(''); setPushErr('');
     try {
-      const x = await busy.run('Pushing to Launchpad… looking each person up, then creating the records', () => api<PeoplePushed>('/push/lookup', { body: { org: r.org, people: r.people, picks: [...picks], roles, note, message, imports: opts.imports } }));
+      const x = await busy.run('Pushing to Launchpad… looking each person up, then creating the records', () => api<PeoplePushed>('/push/lookup', { body: { org: r.org, people: r.people, picks: [...picks], roles, note, message, imports: r.imports || '' } }));
       setPushed(x);
+      if (pushedAny(x)) setPicks(new Set());
       setR((cur) => (cur ? { ...cur, people: markPushedRows(cur.people, x) } : cur));
       await reload();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) {
-      setErr(errText(x));
+      setPushErr(errText(x));
     }
   };
 
@@ -160,7 +169,7 @@ export default function Lookup() {
                 <div><label className="f" htmlFor="lpp">People to pull</label><select className="in" id="lpp" value={opts.pp} onChange={(e) => opt('pp', Number(e.target.value))}>{[5, 10, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
                 <div><span className="f">Seniority</span><Checks options={sixOpts} selected={opts.sen} onChange={(v) => opt('sen', v)} /></div>
                 <div className="full"><Chips id="ltitles" label="Titles to look for" values={opts.titles} onChange={(v) => opt('titles', v)} placeholder="purchasing, plant manager…" /></div>
-                <div className="full"><label className="f" htmlFor="imports">Import records or other findings (optional; they go into the company description and the note)</label><textarea id="imports" value={opts.imports} onChange={(e) => opt('imports', e.target.value)} placeholder="e.g. 14 shipments in 12 months, HTS 8481 valve bodies, suppliers in Taichung and Ningbo via Port of Houston, est. $1.1M/yr" /></div>
+                <div className="full"><label className="f" htmlFor="imports">Import records or other findings for this company (optional; they go into its description and the note, and are cleared when you look up another company)</label><textarea id="imports" value={opts.imports} onChange={(e) => setOpts((o) => ({ ...o, imports: e.target.value, importsFor: o.importsFor === q.toLowerCase() ? o.importsFor : '' }))} placeholder="e.g. 14 shipments in 12 months, HTS 8481 valve bodies, suppliers in Taichung and Ningbo via Port of Houston, est. $1.1M/yr" /></div>
               </div>
             </details>
             <p className="hint" style={{ margin: '6px 0 0' }}>{me.sample ? 'Sample mode: the search returns sample data.' : 'The search is free. Credits are spent only on push, one per contact whose work email is found.'}</p>
@@ -176,7 +185,7 @@ export default function Lookup() {
               <ul className="choices">
                 {choices.map((o) => (
                   <li key={o.id || o.domain}>
-                    <button type="button" onClick={() => setParams({ q: o.domain })}>
+                    <button type="button" onClick={() => { if (opts.imports) setOpts((x) => ({ ...x, importsFor: o.domain.toLowerCase() })); setParams({ q: o.domain }); }}>
                       <span className="av co">{o.logo ? <img src={o.logo} alt="" loading="lazy" /> : (o.name || '?').slice(0, 1).toUpperCase()}</span>
                       <span className="who-t">
                         <span className="nm">{o.name}</span>
@@ -222,7 +231,7 @@ export default function Lookup() {
                   <div><h3>{r.org.name}</h3><span className="st">{r.org.domain}{r.org.industry ? ` · ${cap(r.org.industry)}` : ''}</span></div>
                 </div>
                 {r.org.description && <p className="desc">{r.org.description}</p>}
-                {opts.imports.trim() && <p className="desc"><strong>Imports:</strong> {opts.imports}</p>}
+                {(r.imports || '').trim() && <p className="desc"><strong>Your findings for this company:</strong> {r.imports}</p>}
                 {r.org.keywords.length > 0 && <div className="kw">{r.org.keywords.map((k) => <span key={k}>{k}</span>)}</div>}
                 <div className="facts">
                   <div><span>Industry</span><b>{r.org.industry ? cap(r.org.industry) : '—'}</b></div>
@@ -285,7 +294,9 @@ export default function Lookup() {
             {me.sample && <span className="hint">Sample mode: pushing is off.</span>}
             {left <= 0 && <span className="warn">{outOfCredits(c)}</span>}
             {!me.sample && left > 0 && nEmail > left && <span className="warn">Only {nf(left)} credits left this month: untick {nEmail - left}.</span>}
-            <button className="btn" type="button" onClick={push} disabled={me.sample || nSel === 0 || blocked}><Icon name="push" />Push to Launchpad</button>
+            {noLp && <NoLaunchpad />}
+            <button className="btn" type="button" onClick={push} disabled={me.sample || noLp || nSel === 0 || blocked || busy.active}><Icon name="push" />Push to Launchpad</button>
+            <PushError text={pushErr} />
           </div>
         </>
       )}

@@ -2,6 +2,18 @@
 
 *Changes to ProspectIQ, newest first. One entry per shipped feature.*
 
+## 25 December 2026
+
+- **A push always tells the truth**: when nothing could be written to Launchpad the page now says so in red, with the reason, and keeps your ticks so you can try again. When some leads went in and some did not, the two are listed separately. If a push or a finder save is refused, the message appears in the bar or form you clicked, not at the top of the page. The Push button is off, with the reason beside it, while an account is not connected to Launchpad.
+- **Run now and Remove ask first**: "Run now" on a finder shows what it will add and how many lookup credits it can use before it runs, and Remove names the finder it is about to delete. Both questions appear in the page.
+- **Waiting is no longer a trap**: after 15 seconds the wait card says the request is taking long, and a search can be stopped from there. The page behind the card can no longer be reached with the keyboard while it is up, and Push and Save buttons stay off until the running request has finished.
+- **Search again works**: on People, Companies and Industries, a search that failed can be run again with **Try again** or the Search button, and pressing Search with no filters says to add one.
+- **Company lookup findings stay with their company**: findings typed under "More options" go with the company they were typed for and are cleared when another company is looked up.
+- **Keyboard and screen readers**: recent searches, templates, the page buttons, "Clear all" and the other in-page links can be reached with Tab and used with Enter or Space; every button and field shows a clear outline when it has keyboard focus; in admin each client's name is a link.
+- **Easier to read**: hint text, sub-lines and table headers are darker, and field placeholders use the same colour.
+- **Phones and tablets**: the finder list, the Scout start page, the push bar and the Usage tables fit a phone screen; fields no longer zoom the page on iPhone; the admin panel opens on its content on a tablet and no longer scrolls sideways on a phone.
+- **Smaller things**: filter groups stay open when their last value is removed; the thin progress bar sweeps again; Activity counts read correctly ("1 event", "2 pushes"); an account on a free trial that runs out of credits is told about the trial, not a monthly reset; the dark admin theme keeps its status colours; pages load less on a return visit, and the logo files are smaller.
+
 ## 24 December 2026
 
 - **Final logo**: the designed ProspectIQ logo (a person in a magnifier with an orbit stroke and a spark, and "by Launchpad" under the name) replaces the earlier mark in the header, on the sign-in page, in the admin side bar in both its light and dark themes, on these pages, as the browser and home-screen icon, and in the picture chat apps show for a pasted link.

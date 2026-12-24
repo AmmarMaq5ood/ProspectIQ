@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { ago, api, cap, errText, fullName, hq, hue, initials, localHref, markPushedRows, money, nf, outOfCredits, todayIn } from '../api';
 import { useApp } from '../App';
 import { useBusy } from '../components/Busy';
 import { FindersList } from '../components/FindersList';
 import { Icon } from '../components/Icon';
 import { usePeopleAt } from '../components/PeopleAt';
-import { CardHead, Criteria, EmptyState, Errors, Fold, Help, IcpPill, InLp, Kept, LpFilter, Notice, Pager, PerPage, PushCount, PushedCompanies, PushedPeople, ResultsHead, SelectBar, ViewSwitch, type CritGroup } from '../components/ui';
+import { Act, CardHead, Criteria, EmptyState, Errors, Fold, Help, IcpPill, InLp, Kept, LpFilter, Notice, Pager, PerPage, PushCount, PushedCompanies, PushedPeople, ResultsHead, SelectBar, ViewSwitch, type CritGroup, NoLaunchpad, PushError, pushedAny } from '../components/ui';
 import { keepDrop, keepGet, keepKey, keepPut } from '../keep';
 import { roleFromTitle } from '../roles';
 import type { AskResult, CompaniesPushed, Kind, Org, PeoplePushed, Person, RecentSearch, IcpMatch } from '../types';
@@ -163,22 +163,27 @@ export default function Scout() {
   const pick = (mode: 'all' | 'none' | 'email' | 'new' | 'icp') => setPicks(new Set(rows.filter((r) => mode === 'all' || (mode === 'email' && withEmail(r)) || (mode === 'new' && !inLp(r)) || (mode === 'icp' && rank(r.id) === 2)).map((r) => r.id)));
   const toggle = (id: string, on: boolean) => setPicks((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
 
+  const [pushErr, setPushErr] = useState('');
+  const [saveErr, setSaveErr] = useState('');
+  const noLp = !me.sample && !c.has_launchpad;
+  useEffect(() => { setPushErr(''); setSaveErr(''); }, [q, page, pp, as]);
   const push = async () => {
-    setErr('');
+    setErr(''); setPushErr('');
     try {
+      let any = false;
       if (isPeople) {
         const r = await busy.run('Pushing to Launchpad… looking each person up, then creating the records', () => api<PeoplePushed>('/push/people', { body: { picks: [...picks], people: rows, roles } }));
-        setPushed({ kind, people: r });
+        setPushed({ kind, people: r }); any = pushedAny(r);
         setRes((x) => (x ? { ...x, result: { ...x.result, rows: markPushedRows(x.result.rows, r) } } : x));
       } else {
         const r = await busy.run('Pushing to Launchpad… creating the company records', () => api<CompaniesPushed>('/push/companies', { body: { picks: [...picks], companies: rows } }));
-        setPushed({ kind, companies: r });
+        setPushed({ kind, companies: r }); any = pushedAny(r);
       }
-      setPicks(new Set());
+      if (any) setPicks(new Set());
       await reload();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      setErr(errText(e));
+      setPushErr(errText(e));
     }
   };
 
@@ -194,14 +199,14 @@ export default function Scout() {
   const saveFinder = async (e: FormEvent) => {
     e.preventDefault();
     if (!res) return;
-    setErr('');
+    setErr(''); setSaveErr('');
     try {
       await busy.run('Saving the finder…', () => api('/finders', { body: { name: fName, q, intent: res.intent, per_run: fPer, start: fStart, time: fTime, repeat: fRep, notify: fNotify, icp_only: fIcp } }));
       setNotice([`Finder saved: "${fName || res.intent.summary}". It runs on its own from ${fStart} at ${fTime} (${c.timezone}).`]);
       setFKey((k) => k + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) {
-      setErr(errText(x));
+      setSaveErr(errText(x));
     }
   };
 
@@ -225,7 +230,7 @@ export default function Scout() {
   const mapsWhat = res ? (res.intent.industry_keywords[0] || res.intent.company_name || res.intent.keywords || '') : '';
   const mapsWhere = res ? (res.intent.company_locations[0] || res.intent.person_locations[0] || '') : '';
   const refineHref = res ? `/${kind}?${filtersToQuery(res.filters)}` : '';
-  const editBtn = <a className="btn secondary sm" onClick={() => nav(refineHref)}><Icon name="filter" />Edit filters</a>;
+  const editBtn = <Link className="btn secondary sm" to={refineHref}><Icon name="filter" />Edit filters</Link>;
 
   const pill = (autofocus: boolean) => (
     <form className="ask-pill" onSubmit={submit}>
@@ -241,7 +246,7 @@ export default function Scout() {
       {pushed?.companies && <PushedCompanies data={pushed.companies} />}
       {notice.length > 0 && <Notice kind="ok">{notice.map((n, i) => <p key={i}>{n}</p>)}</Notice>}
       <Errors errors={err ? [err] : []} />
-      {res?.warnings.length ? <Notice kind="ok">{res.warnings.map((w, i) => <p key={i}>{w}</p>)}</Notice> : null}
+      {res?.warnings.length ? <Notice kind="warn">{res.warnings.map((w, i) => <p key={i}>{w}</p>)}</Notice> : null}
 
       {landing ? (
         <>
@@ -252,7 +257,7 @@ export default function Scout() {
               <p>Describe the buyers or the companies in your own words. Titles, industry, location, company size and revenue are all understood.</p>
               {pill(true)}
               <div className="ask-ex">
-                {examples.map((ex) => <a key={ex} onClick={() => go(ex)}>{ex}</a>)}
+                {examples.map((ex) => <Act key={ex} onClick={() => go(ex)}>{ex}</Act>)}
               </div>
               <p className="ask-note">{aiOn ? 'Requests are read by GPT. Searches are free; a lookup credit is spent only when a pushed lead\'s email is revealed.' : me.sample ? 'Sample mode: canned results, nothing is written.' : 'Requests are read by the built-in parser until an OpenAI key is added in the admin panel.'}</p>
             </div>
@@ -268,7 +273,7 @@ export default function Scout() {
               {recent.length ? (
                 <ul className="recent">
                   {recent.slice(0, 10).map((r) => (
-                    <li key={r.q}><a onClick={() => go(r.q)}><Icon name="clock" /><span className="rq">{r.q}</span><span className="rm">{nf(r.total)} {r.kind === 'people' ? 'people' : 'companies'} · {ago(r.t)}</span></a></li>
+                    <li key={r.q}><Act onClick={() => go(r.q)}><Icon name="clock" /><span className="rq">{r.q}</span><span className="rm">{nf(r.total)} {r.kind === 'people' ? 'people' : 'companies'} · {ago(r.t)}</span></Act></li>
                   ))}
                 </ul>
               ) : <p className="empty">Your searches will show up here. Start with a template or type a request above.</p>}
@@ -283,7 +288,7 @@ export default function Scout() {
                   {Object.entries(templates).map(([group, items]) => (
                     <div className="tpl" key={group}>
                       <h3>{group}</h3>
-                      {items.map((ex) => <a key={ex} onClick={() => go(ex)}><Icon name="arrow-right" /><span>{ex}</span></a>)}
+                      {items.map((ex) => <Act key={ex} onClick={() => go(ex)}><Icon name="arrow-right" /><span>{ex}</span></Act>)}
                     </div>
                   ))}
                 </div>
@@ -293,7 +298,7 @@ export default function Scout() {
         </>
       ) : (
         <section className="ask-hero compact" aria-label="Scout for leads">
-          <a className="ask-back" onClick={() => go('')}><Icon name="chevron" />Recent searches and templates</a>
+          <Act className="ask-back" onClick={() => go('')}><Icon name="chevron" />Recent searches and templates</Act>
           {pill(false)}
         </section>
       )}
@@ -319,7 +324,7 @@ export default function Scout() {
             )}
             <Criteria groups={groups} />
             {!isPeople && c.features.local && allRows.length > 0 && mapsWhat && (
-              <p className="hint also-maps"><Icon name="pin" /><span>Small local firms are often missing from the research database. <a onClick={() => nav(localHref(mapsWhat, mapsWhere))}>Search Google Maps for {mapsWhat}{mapsWhere ? ` in ${mapsWhere}` : ''}</a></span></p>
+              <p className="hint also-maps"><Icon name="pin" /><span>Small local firms are often missing from the research database. <Link to={localHref(mapsWhat, mapsWhere)}>Search Google Maps for {mapsWhat}{mapsWhere ? ` in ${mapsWhere}` : ''}</Link></span></p>
             )}
             {rows.length ? (
               <>
@@ -343,8 +348,8 @@ export default function Scout() {
                 ? 'The more conditions a request has, the fewer people fit them all. Try dropping the company size or widening the location, or adjust each condition in the filters.'
                 : 'The research database is thin on small and local firms, more so outside the United States. Widen the location or the industry words, or look for local businesses on Google Maps.'}>
                 {editBtn}
-                <a className="btn ghost sm" onClick={rephrase}><Icon name="spark" />Rephrase the request</a>
-                {c.features.local && mapsWhat && <a className="btn ghost sm" onClick={() => nav(localHref(mapsWhat, mapsWhere))}><Icon name="pin" />Search Google Maps instead</a>}
+                <Act className="btn ghost sm" onClick={rephrase}><Icon name="spark" />Rephrase the request</Act>
+                {c.features.local && mapsWhat && <Link className="btn ghost sm" to={localHref(mapsWhat, mapsWhere)}><Icon name="pin" />Search Google Maps instead</Link>}
               </EmptyState>
             )}
           </div>
@@ -354,7 +359,9 @@ export default function Scout() {
               {me.sample && <span className="hint">Sample mode: pushing is off.</span>}
               {isPeople && left <= 0 && <span className="warn">{outOfCredits(c)}</span>}
               {!me.sample && isPeople && left > 0 && nEmail > left && <span className="warn">Only {nf(left)} credits left this month: untick {nEmail - left}.</span>}
-              <button className="btn" type="button" onClick={push} disabled={me.sample || nSel === 0 || blocked}><Icon name="push" />Push to Launchpad</button>
+              {noLp && <NoLaunchpad />}
+              <button className="btn" type="button" onClick={push} disabled={me.sample || noLp || nSel === 0 || blocked || busy.active}><Icon name="push" />Push to Launchpad</button>
+              <PushError text={pushErr} />
             </div>
           )}
 
@@ -370,7 +377,8 @@ export default function Scout() {
                 </div>
                 <div className="full checks one"><label><input type="checkbox" checked={fNotify} onChange={(e) => setFNotify(e.target.checked)} /> Notify by SMS, WhatsApp or email when new leads land (Launchpad workflow on the tag <code>leads-finder-new</code>)</label></div>
                 {c.features.targeting && <div className="full checks one"><label><input type="checkbox" checked={fIcp} onChange={(e) => setFIcp(e.target.checked)} /> Only push <b>ICP matches</b>, leads that meet every condition on the Targeting tab; the rest are skipped</label></div>}
-                <div className="full actions"><button className="btn" type="submit"><Icon name="calendar" />Save as a daily finder</button><span className="hint">{isPeople ? `Spends up to ${fPer} lookup credit${fPer === 1 ? '' : 's'} per run. ` : 'Company records only; no lookup credits. '}All finders together add up to {c.auto_push?.daily ?? 50} leads a day, and up to {c.auto_push?.max_finders ?? 2} can run at a time. Times are {c.timezone}.</span></div>
+                {saveErr && <p className="full row-err" role="alert">{saveErr}</p>}
+                <div className="full actions"><button className="btn" type="submit" disabled={busy.active}><Icon name="calendar" />Save as a daily finder</button><span className="hint">{isPeople ? `Spends up to ${fPer} lookup credit${fPer === 1 ? '' : 's'} per run. ` : 'Company records only; no lookup credits. '}All finders together add up to {c.auto_push?.daily ?? 50} leads a day, and up to {c.auto_push?.max_finders ?? 2} can run at a time. Times are {c.timezone}.</span></div>
               </form>
             </Fold>
           )}
