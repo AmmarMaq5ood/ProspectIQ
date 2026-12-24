@@ -541,21 +541,21 @@ table.rows:has(td.rowbtn) thead th:last-child { background: var(--surface-2); }
 .widened .i { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; color: #b7791f; }
 .widened b { font-weight: 600; color: var(--text); }
 
-/* ---- the logo: the mark (a person in a magnifier lens) and the Inter wordmark; sizes follow the font size ---- */
-.piq-mark { display: inline-block; width: 1.3em; height: 1.3em; flex: none; color: var(--primary); vertical-align: middle; }
-.piq-logo { display: inline-flex; align-items: center; gap: 0.3em; font-size: 23px; line-height: 1; color: var(--text); vertical-align: middle; white-space: nowrap; }
-.piq-logo .piq-word { display: inline-flex; flex-direction: column; align-items: flex-start; }
-.piq-logo .piq-name { font-family: "Inter", var(--font); font-weight: 700; font-size: 1em; line-height: 1; letter-spacing: -0.025em; }
-.piq-logo.with-sub .piq-mark { width: 1.34em; height: 1.34em; }
-.piq-logo .piq-by { margin: 0.5em 0 0 0.06em; font-family: "Inter", var(--font); font-weight: 600; font-size: 0.247em; line-height: 1; letter-spacing: 0.23em; text-transform: uppercase; color: var(--text-2); }
+/* ---- the logo: picture files in client/public/logo (mark, word, full, each also "-dark"); heights follow the font size ---- */
+.piq-logo { display: inline-flex; align-items: center; gap: 0.36em; font-size: 23px; line-height: 1; vertical-align: middle; white-space: nowrap; }
+.piq-logo img { display: block; width: auto; flex: none; }
+.piq-logo .piq-mark { height: 1.56em; }
+/* the word file runs from the top of the capitals to the foot of the "p": nudged down so the capitals sit level with the mark */
+.piq-logo .piq-word { height: 1.06em; margin-top: 0.13em; }
+.piq-logo .piq-full { height: 1.9em; }
+.piq-logo .on-dark { display: none; }
+html[data-admin-theme="dark"] .admin-app .piq-logo .on-light { display: none; }
+html[data-admin-theme="dark"] .admin-app .piq-logo .on-dark { display: block; }
 .piq-logo.lg { font-size: 40px; }
 .top h1.brandline { display: flex; align-items: center; gap: 10px; }
 .top h1.brandline .badge { margin-left: 0; }
-/* the sidebar styles every span in .brand as the small "Admin" tag: the logo's own spans are not that */
-.side .brand .piq-logo, .side .brand .piq-logo span { margin: 0; padding: 0; border: 0; border-radius: 0; text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: inherit; color: inherit; }
-.side .brand .piq-logo { font-size: 19px; }
-.side .brand .piq-logo .piq-name { font-size: 1em; font-weight: 700; letter-spacing: -0.025em; }
-.side .brand .piq-mark { color: var(--primary); }
+/* the sidebar styles every span in .brand as the small "Admin" tag: the logo is not that */
+.side .brand .piq-logo { margin: 0; padding: 0; border: 0; border-radius: 0; font-size: 18px; }
 .login-card .piq-logo, .notsetup .piq-logo { margin-bottom: 6px; }
 
 /* ---- free trial: the pill beside the credits, and the page a client sees when it is over ---- */

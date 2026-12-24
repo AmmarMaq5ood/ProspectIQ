@@ -15,7 +15,7 @@ export const SHARE_DESCRIPTION = 'Describe the buyers and companies you want in 
  * square, so everything that matters sits in the centre. `v` is part of the address: raise it when the picture
  * changes, or the apps keep showing the copy they already fetched.
  */
-export const SHARE_IMAGE = { file: 'og-image.png', v: 2, width: 1200, height: 630, alt: 'ProspectIQ by Launchpad: find the buyers and companies you want, in plain words' };
+export const SHARE_IMAGE = { file: 'og-image.png', v: 3, width: 1200, height: 630, alt: 'ProspectIQ by Launchpad: find the buyers and companies you want, in plain words' };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

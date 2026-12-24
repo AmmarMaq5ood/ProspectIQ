@@ -115,7 +115,6 @@ function layout(page: DocPage, body: string, toc: { id: string; text: string }[]
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="${v.base}/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/svg+xml" href="${v.base}/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="${v.base}/favicon-192.png">
 <link rel="apple-touch-icon" href="${v.base}/apple-touch-icon.png">
 <meta name="theme-color" content="#6a5ae0">
@@ -123,7 +122,6 @@ ${shareTags(page.slug ? { title: `${page.title} · ProspectIQ`, description: pag
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap&text=ProspectIQBYLAUNCHD%20">
 <title>${esc(page.title)} · ProspectIQ</title>
 <style>
 :root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #7b7894; --primary: #6a5ae0; --primary-soft: #efecff; --primary-line: #d3ccff; --accent: #6a5ae0; --code: #f3f1fb; }
@@ -136,8 +134,10 @@ a:hover { text-decoration: underline; }
 .side { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 20px; background: var(--surface); border-right: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; font-weight: 600; font-size: 16px; color: var(--text); }
 .brand span { color: var(--muted); font-weight: 500; }
-.brand svg { width: 26px; height: 26px; color: var(--primary); flex: none; }
-.brand b { font-family: "Inter", "Manrope", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.025em; }
+.brand picture { display: block; flex: none; }
+.brand img { display: block; width: auto; }
+.brand img.bm { height: 30px; }
+.brand img.bw { height: 20px; margin-top: 2px; }
 .pages { display: flex; flex-direction: column; gap: 4px; }
 .pages a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--text-2); }
 .pages a:hover { background: var(--page); text-decoration: none; }
@@ -200,7 +200,7 @@ article p.cap { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
 <body>
 <div class="wrap">
   <aside class="side">
-    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="pqm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="46" cy="46" r="31" fill="#000"/><circle cx="45.5" cy="37.3" r="9.4" fill="#fff"/><path d="M25.79 63.22 A22 22 0 0 1 65.21 63.22 A26.5 26.5 0 0 1 25.79 63.22 Z" fill="#fff"/><path d="M75 41.6 L110 39.4 L110 52.6 L75 50.4 Z" transform="rotate(45 46 46)" fill="#000"/></mask></defs><circle cx="50" cy="50" r="47" fill="currentColor" mask="url(#pqm)"/></svg><b>ProspectIQ</b> <span>Docs</span></div>
+    <div class="brand"><picture><source srcset="${v.base}/logo/mark-dark.png" media="(prefers-color-scheme: dark)"><img class="bm" src="${v.base}/logo/mark.png" alt="" width="247" height="256"></picture><picture><source srcset="${v.base}/logo/word-dark.png" media="(prefers-color-scheme: dark)"><img class="bw" src="${v.base}/logo/word.png" alt="ProspectIQ" width="930" height="176"></picture> <span>Docs</span></div>
     <nav class="pages" aria-label="Documentation">${nav}</nav>
     ${onPage}
     <div class="side-foot">

@@ -2,6 +2,10 @@
 
 *Changes to ProspectIQ, newest first. One entry per shipped feature.*
 
+## 24 December 2026
+
+- **Final logo**: the designed ProspectIQ logo (a person in a magnifier with an orbit stroke and a spark, and "by Launchpad" under the name) replaces the earlier mark in the header, on the sign-in page, in the admin side bar in both its light and dark themes, on these pages, as the browser and home-screen icon, and in the picture chat apps show for a pasted link.
+
 ## 16 December 2026
 
 - **Free trials**: an account can be put on a free trial with its own credits for a set number of days. The length, the credits, how many daily finders may run and what happens at the end are set per account on the new **Free trial** section of the client page, starting from the defaults on Settings ({{trial_days}} days and {{trial_credits}} credits as they stand now). During a trial the header shows the days left and the ring counts the trial's credits; the monthly allowance waits. When a trial ends, the account is either locked until it is moved to a plan (the client sees a trial-ended page with the support email, and the finders stop) or carries on by itself with its monthly allowance. A trial can be extended, ended early or moved to a plan at any time, and a new client can start on one from the New client form. Every step is written to the credit history and the activity log.
