@@ -5,6 +5,7 @@
 ## 24 December 2026
 
 - **Final logo**: the designed ProspectIQ logo (a person in a magnifier with an orbit stroke and a spark, and "by Launchpad" under the name) replaces the earlier mark in the header, on the sign-in page, in the admin side bar in both its light and dark themes, on these pages, as the browser and home-screen icon, and in the picture chat apps show for a pasted link.
+- **Colours match the logo**: buttons, links, active tabs, the credits ring and the charts' violet now use the logo's violet, in the app, the admin panel in both themes, and on these pages.
 
 ## 16 December 2026
 

@@ -18,12 +18,14 @@
   --text-3: #5b5876;
   --muted: #7b7894;
   --faint: #a7a4bd;
-  --primary: #6a5ae0;
-  --primary-2: #5847d1;
-  --primary-soft: #efecff;
-  --primary-line: #d3ccff;
-  --ring: rgba(106, 90, 224, 0.2);
-  --accent: #6a5ae0;
+  /* the violet of the logo (brand/logo): #5c3ee8, with its lilac #9663fc as the second tone.
+     The dark theme uses a lighter lilac of the same hue so links and labels stay readable. */
+  --primary: #5c3ee8;
+  --primary-2: #4a2fd0;
+  --primary-soft: #efebff;
+  --primary-line: #d5ccff;
+  --ring: rgba(92, 62, 232, 0.2);
+  --accent: #5c3ee8;
   --mint: #44c9a3;
   --mint-soft: #e4f7f1;
   --good: #1fb57b;
@@ -41,7 +43,7 @@
   --shadow: 0 1px 2px rgba(31, 24, 76, 0.04), 0 10px 30px -12px rgba(31, 24, 76, 0.14);
   --card-shadow: 0 1px 2px rgba(31, 24, 76, 0.04), 0 10px 30px -12px rgba(31, 24, 76, 0.14);
   --canvas: radial-gradient(900px 520px at -10% -10%, #e4ddff 0%, rgba(228, 221, 255, 0) 60%), radial-gradient(760px 480px at 108% 8%, #dff5ee 0%, rgba(223, 245, 238, 0) 60%), radial-gradient(700px 500px at 60% 115%, #f9e5f1 0%, rgba(249, 229, 241, 0) 60%), #f3f1fb;
-  --f-title: #5847d1; --f-title-bg: #efecff; --f-title-line: #d3ccff;
+  --f-title: #4a2fd0; --f-title-bg: #efebff; --f-title-line: #d5ccff;
   --f-place: #7a3fd8; --f-place-bg: #f4edff; --f-place-line: #dcc8ff;
 }
 
@@ -89,21 +91,21 @@ details.help > div { border-radius: 14px; }
 .crit-l { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .autopush { border-radius: 14px; border-color: transparent; }
 .autopush-bar { background: #e6e3f3; }
-.autopush-bar span { background: linear-gradient(90deg, #6a5ae0, #44c9a3); }
+.autopush-bar span { background: linear-gradient(90deg, #5c3ee8, #44c9a3); }
 .autopush.out .autopush-bar span { background: linear-gradient(90deg, #f2a93b, #ef5a5a); }
 
 /* ---- buttons: pills ---- */
 .btn { border-radius: 999px; font-weight: 600; font-size: 14.5px; padding: 0 18px; transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
-.btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #7f72f0, #6a5ae0); border-color: transparent; box-shadow: 0 6px 16px rgba(106, 90, 224, 0.26); }
-.btn:not(.secondary):not(.ghost):hover { background: linear-gradient(135deg, #7265e9, #5847d1); box-shadow: 0 8px 20px rgba(106, 90, 224, 0.32); transform: translateY(-1px); }
+.btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #7659f2, #5c3ee8); border-color: transparent; box-shadow: 0 6px 16px rgba(92, 62, 232, 0.26); }
+.btn:not(.secondary):not(.ghost):hover { background: linear-gradient(135deg, #6548ea, #4a2fd0); box-shadow: 0 8px 20px rgba(92, 62, 232, 0.32); transform: translateY(-1px); }
 .btn.secondary { color: var(--text-2); background: #fff; border-color: var(--border-2); box-shadow: 0 1px 2px rgba(31, 24, 76, 0.05); }
 .btn.secondary:hover { background: var(--surface-2); border-color: #cfcae6; }
 .btn.ghost { color: var(--primary); }
 .btn.ghost:hover { background: var(--primary-soft); }
 .btn.sm { padding: 0 14px; font-size: 13.5px; }
 .copyable .btn.sm { padding: 0 10px; }
-.ask-send { background: linear-gradient(135deg, #7f72f0, #6a5ae0); box-shadow: 0 6px 16px rgba(106, 90, 224, 0.3); }
-.ask-send:hover { background: linear-gradient(135deg, #7265e9, #5847d1); box-shadow: 0 10px 22px rgba(106, 90, 224, 0.38); }
+.ask-send { background: linear-gradient(135deg, #7659f2, #5c3ee8); box-shadow: 0 6px 16px rgba(92, 62, 232, 0.3); }
+.ask-send:hover { background: linear-gradient(135deg, #6548ea, #4a2fd0); box-shadow: 0 10px 22px rgba(92, 62, 232, 0.38); }
 
 /* ---- inputs ---- */
 input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=date], input[type=time], textarea, select.in, .sel, .chips, .rows select, .lead select.role { border-radius: var(--r-in); border-color: var(--border-2); }
@@ -209,7 +211,7 @@ html[data-admin-theme="dark"] .admin-app {
   --bg: #15132a; --page: #15132a; --surface: #1d1b36; --surface-2: #242143;
   --border: #2f2c52; --border-2: #3d3966;
   --text: #ecebfa; --text-2: #cfcde6; --text-3: #b3b0d0; --muted: #8f8cae; --faint: #67648a;
-  --primary: #978aff; --primary-2: #ab9fff; --primary-soft: #272352; --primary-line: #463f8a; --ring: rgba(151, 138, 255, 0.3);
+  --primary: #a17dff; --primary-2: #b99cff; --primary-soft: #281f5a; --primary-line: #48389a; --ring: rgba(161, 125, 255, 0.3);
   --mint: #6fe0bd; --mint-soft: #103125; --good-soft: #103125; --bad-soft: #35181c; --warn-soft: #332814; --warn-line: #6a4e14;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -12px rgba(0, 0, 0, 0.5);
   --canvas: radial-gradient(900px 520px at -10% -10%, #2a2360 0%, rgba(42, 35, 96, 0) 60%), radial-gradient(760px 480px at 108% 8%, #11362d 0%, rgba(17, 54, 45, 0) 60%), #15132a;
@@ -217,7 +219,7 @@ html[data-admin-theme="dark"] .admin-app {
 html[data-admin-theme="dark"] .admin-app .kpi.hero { background: linear-gradient(135deg, #262252 0%, #1d1b36 60%, #16302a 100%); border-color: var(--border); }
 html[data-admin-theme="dark"] .admin-app .pill.good { color: #6fe0bd; background: #103125; border-color: transparent; }
 html[data-admin-theme="dark"] .admin-app .pill.bad { color: #f59a9a; background: #35181c; border-color: transparent; }
-html[data-admin-theme="dark"] .admin-app .pill.blue, html[data-admin-theme="dark"] .admin-app .chips .ch, html[data-admin-theme="dark"] .admin-app .pill.high { color: #c3baff; background: #272352; border-color: transparent; }
+html[data-admin-theme="dark"] .admin-app .pill.blue, html[data-admin-theme="dark"] .admin-app .chips .ch, html[data-admin-theme="dark"] .admin-app .pill.high { color: #c9b9ff; background: #281f5a; border-color: transparent; }
 html[data-admin-theme="dark"] .admin-app .pill.hot { color: #ffc87a; background: #3a2a10; border-color: transparent; }
 html[data-admin-theme="dark"] .admin-app .chip, html[data-admin-theme="dark"] .admin-app .pill { background: var(--surface-2); color: var(--text-2); }
 html[data-admin-theme="dark"] .admin-app .pill.good, html[data-admin-theme="dark"] .admin-app .pill.bad, html[data-admin-theme="dark"] .admin-app .pill.blue, html[data-admin-theme="dark"] .admin-app .pill.high, html[data-admin-theme="dark"] .admin-app .pill.hot { background: revert-layer; }
@@ -225,7 +227,7 @@ html[data-admin-theme="dark"] .admin-app .ok { background: #103125; border-color
 html[data-admin-theme="dark"] .admin-app .err { background: #35181c; border-color: #6b2a2f; color: #f8c9c9; }
 html[data-admin-theme="dark"] .admin-app .ptabs button.on, html[data-admin-theme="dark"] .admin-app .tabs a.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-2); }
 html[data-admin-theme="dark"] .admin-app .btn.secondary { background: var(--surface-2); color: var(--text); border-color: var(--border-2); box-shadow: none; }
-html[data-admin-theme="dark"] .admin-app .btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #8f82ff, #6f5ff0); color: #fff; }
+html[data-admin-theme="dark"] .admin-app .btn:not(.secondary):not(.ghost) { background: linear-gradient(135deg, #8a6bff, #5c3ee8); color: #fff; }
 html[data-admin-theme="dark"] .admin-app tbody tr:hover td, html[data-admin-theme="dark"] .admin-app .rows tbody tr:hover td, html[data-admin-theme="dark"] .admin-app .clients tr:hover td { background: var(--surface-2); }
 html[data-admin-theme="dark"] .admin-app .rows tbody tr.sel td { background: var(--primary-soft); }
 html[data-admin-theme="dark"] .admin-app .kpi .tr { background: var(--surface-2); color: var(--text-2); }
@@ -312,7 +314,7 @@ details.lookup-more summary:hover { background: transparent; color: var(--text);
 @media (max-width: 900px) { .tgt-cols { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- charts: dot columns, thin stacked bars, deltas, a progress bar ---- */
-:root { --ch-violet: #6a5ae0; --ch-mint: #1f9e7a; --ch-amber: #e08a1e; --ch-rose: #d9487f; --ch-violet-soft: #d9d3ff; --ch-mint-soft: #c2e9db; --ch-amber-soft: #f8dcae; --ch-rose-soft: #f6c3d6; }
+:root { --ch-violet: #5c3ee8; --ch-mint: #1f9e7a; --ch-amber: #e08a1e; --ch-rose: #d9487f; --ch-violet-soft: #d5ccff; --ch-mint-soft: #c2e9db; --ch-amber-soft: #f8dcae; --ch-rose-soft: #f6c3d6; }
 html[data-admin-theme="dark"] .admin-app { --ch-violet: #7366d8; --ch-mint: #259a77; --ch-amber: #b98226; --ch-rose: #c45a85; --ch-violet-soft: #37317a; --ch-mint-soft: #184a3c; --ch-amber-soft: #4a3714; --ch-rose-soft: #4b2238; }
 .c-violet { --ch: var(--ch-violet); --ch-soft: var(--ch-violet-soft); }
 .c-mint { --ch: var(--ch-mint); --ch-soft: var(--ch-mint-soft); }
@@ -566,3 +568,10 @@ html[data-admin-theme="dark"] .admin-app .piq-logo .on-dark { display: block; }
 .trial-ended h2 { margin-top: 26px; }
 .trial-ended .btn { margin-top: 10px; }
 .card h2 .pill { margin-left: 8px; vertical-align: middle; font-weight: 600; }
+
+/* ---- the older layers still carried the first blue in a few places: these follow the logo's violet too ---- */
+.topprog::before { background: linear-gradient(90deg, var(--primary), #9663fc, var(--primary)); }
+.credits .ring .fg { stroke: var(--primary); }
+.stages .pill.picked { color: var(--primary-2); border-color: var(--primary-line); }
+.ev-search .ev-icon, .tpl a:hover .i { color: var(--primary-2); }
+.busy-orb::before { background: conic-gradient(from 0deg, #5c3ee8, #9663fc, #44c9a3, #5c3ee8); }

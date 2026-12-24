@@ -117,15 +117,15 @@ function layout(page: DocPage, body: string, toc: { id: string; text: string }[]
 <link rel="icon" href="${v.base}/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="${v.base}/favicon-192.png">
 <link rel="apple-touch-icon" href="${v.base}/apple-touch-icon.png">
-<meta name="theme-color" content="#6a5ae0">
+<meta name="theme-color" content="#5c3ee8">
 ${shareTags(page.slug ? { title: `${page.title} · ProspectIQ`, description: page.blurb ? `ProspectIQ ${page.title.toLowerCase()}: ${page.blurb.charAt(0).toLowerCase()}${page.blurb.slice(1)}.` : undefined, path: `/docs/${page.slug}` } : { path: '/docs' })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <title>${esc(page.title)} · ProspectIQ</title>
 <style>
-:root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #7b7894; --primary: #6a5ae0; --primary-soft: #efecff; --primary-line: #d3ccff; --accent: #6a5ae0; --code: #f3f1fb; }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #15132a; --page: #15132a; --surface: #1d1b36; --border: #2f2c52; --border-2: #3d3966; --text: #ecebfa; --text-2: #cfcde6; --muted: #8f8cae; --primary: #978aff; --primary-soft: #272352; --primary-line: #463f8a; --code: #242143; } }
+:root { color-scheme: light; --bg: #ffffff; --page: #f3f1fb; --surface: #ffffff; --border: #ebe8f6; --border-2: #dcd8ee; --text: #16142b; --text-2: #3d3a57; --muted: #7b7894; --primary: #5c3ee8; --primary-soft: #efebff; --primary-line: #d5ccff; --accent: #5c3ee8; --code: #f3f1fb; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #15132a; --page: #15132a; --surface: #1d1b36; --border: #2f2c52; --border-2: #3d3966; --text: #ecebfa; --text-2: #cfcde6; --muted: #8f8cae; --primary: #a17dff; --primary-soft: #281f5a; --primary-line: #48389a; --code: #242143; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.6 "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
 a { color: var(--primary); text-decoration: none; }
